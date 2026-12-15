@@ -1,0 +1,518 @@
+เอกสารข้อกำหนดโครงการ
+แพลตฟอร์มข่าวกรองกระบวนการทำงานแบบสากล
+(UNIVERSAL PROCESS INTELLIGENCE PLATFORM)
+ระบบ AI สำหรับการทำเหมืองกระบวนการทางธุรกิจและการเพิ่มประสิทธิภาพที่ไม่จำกัดเฉพาะอุตสาหกรรม
+
+เวอร์ชัน: 2.0
+ประเภทเอกสาร: ภาพรวมโครงการและข้อกำหนดด้านฟังก์ชันการทำงาน
+โดเมนสาธิตหลัก: อีคอมเมิร์ซ (ตั้งแต่รับคำสั่งซื้อจนถึงการจัดส่ง)
+ขอบเขตผลิตภัณฑ์: รองรับหลายโดเมน
+
+1. ภาพรวมโครงการ (PROJECT OVERVIEW)
+
+Universal Process Intelligence Platform คือแพลตฟอร์มที่ใช้ AI เพื่อค้นหา เฝ้าติดตาม วิเคราะห์ และเพิ่มประสิทธิภาพกระบวนการทางธุรกิจในหลากหลายอุตสาหกรรม โดยใช้ข้อมูลเหตุการณ์ (Event Data) จากการดำเนินงานมาสร้างภาพกระบวนการที่เกิดขึ้นจริง ระบุจุดคอขวด ตรวจจับความผิดปกติ วัดประสิทธิภาพ ตรวจสอบความสอดคล้องกับกระบวนการที่คาดหวัง วิเคราะห์ปัจจัยที่อาจเป็นต้นตอของปัญหา และประเมินสถานการณ์การปรับปรุง
+
+ระบบรองรับธุรกิจหลายประเภท โดยใช้อีคอมเมิร์ซเป็นโดเมนเริ่มต้นสำหรับการสาธิตและตรวจสอบความถูกต้องเท่านั้น แกนหลักต้องไม่ผูกติดกับแนวคิดเฉพาะของอีคอมเมิร์ซ เช่น คำสั่งซื้อ การชำระเงิน คลังสินค้า หรือการจัดส่ง
+
+หลักการออกแบบคือ “กลไกหลักสากลหนึ่งชุด + ชั้นการกำหนดค่าโดเมน + AI Agent ที่เข้าใจบริบทของโดเมน” (One Universal Core Engine + Configurable Domain Layer + Domain-Aware AI Agents) การรองรับโดเมนใหม่ควรทำได้ผ่านการกำหนดค่า การจับคู่ข้อมูล แม่แบบกระบวนการ นิยาม KPI และกฎทางธุรกิจ โดยไม่ต้องเขียนกลไกวิเคราะห์หลักใหม่
+
+2. ปัญหาทางธุรกิจ (BUSINESS PROBLEM)
+
+ข้อมูลองค์กรมักกระจายอยู่ในระบบ ERP, CRM, HR ระบบธนาคาร ระบบจัดการคำร้อง ระบบโรงพยาบาล ซอฟต์แวร์คลังสินค้า และแอปพลิเคชันอื่น แม้ระบบเหล่านี้บันทึกเหตุการณ์จำนวนมาก แต่อาจยังตอบคำถามสำคัญได้ยาก เช่น
+- กระบวนการตั้งแต่ต้นจนจบที่เกิดขึ้นจริงเป็นอย่างไร
+- แต่ละกรณีใช้เวลารอที่ขั้นตอนใดมากที่สุด
+- กิจกรรมใดสร้างจุดคอขวด
+- กรณีใดเบี่ยงเบนจากกระบวนการที่คาดหวัง
+- ปัจจัยใดเกี่ยวข้องกับความล่าช้าหรือความล้มเหลว
+- การเปลี่ยนแปลงใดอาจช่วยเพิ่มประสิทธิภาพ
+- จะเกิดอะไรขึ้นหากเปลี่ยนความจุทรัพยากรหรือกฎกระบวนการ
+- คำแนะนำที่นำไปใช้ทำให้ผลลัพธ์ดีขึ้นจริงหรือไม่
+
+แดชบอร์ดทั่วไปแสดงตัวชี้วัดได้ แต่อาจไม่อธิบายภาพกระบวนการจริงและการเคลื่อนผ่านขั้นตอนของแต่ละกรณี การวิเคราะห์ยังอาจต้องใช้ผู้เชี่ยวชาญและแรงงานด้วยตนเอง แพลตฟอร์มนี้จึงรวม Process Discovery, Business Analytics, Machine Learning, Simulation และการตรวจสอบด้วย AI ไว้ในระบบเดียว
+
+3. วัตถุประสงค์ของผลิตภัณฑ์ (PRODUCT OBJECTIVES)
+
+3.1 วัตถุประสงค์หลัก
+- รองรับการวิเคราะห์กระบวนการหลายโดเมน
+- นำเข้าและปรับข้อมูลจากหลายแหล่งให้เป็นมาตรฐาน
+- ค้นพบกระบวนการจริงจาก Event Log
+- วัดประสิทธิภาพด้วย KPI ที่กำหนดค่าได้
+- ตรวจจับจุดคอขวด ความผิดปกติ และการเบี่ยงเบน
+- ตรวจสอบปัจจัยที่อาจเป็นต้นตอโดยใช้หลักฐานที่วัดผลได้
+- จำลองแนวทางการปรับปรุง
+- ให้คำแนะนำผ่าน AI Agent
+- ติดตามคำแนะนำและเปรียบเทียบผลที่คาดหวังกับผลจริง
+
+3.2 สิ่งที่ไม่อยู่ในเป้าหมายของรุ่นแรก
+- ไม่เชื่อมต่อทุกแอปพลิเคชันองค์กรโดยอัตโนมัติ
+- ไม่รองรับโมเดลข้อมูลเฉพาะทุกอุตสาหกรรมตั้งแต่เริ่มต้น
+- ไม่ตัดสินใจทางธุรกิจโดยไม่มีมนุษย์อนุมัติ
+- ไม่รับประกันว่าผลจำลองจะเกิดขึ้นจริง
+- ไม่ได้ทดแทนระบบ ERP, CRM, Workflow หรือ Business Intelligence
+
+4. หลักการออกแบบที่รองรับหลายโดเมน (MULTI-DOMAIN DESIGN)
+
+แกนหลักต้องไม่ผูกกับโดเมนใดโดเมนหนึ่ง
+
+4.1 แนวคิดข้อมูลหลักสากล
+- Organization: บริษัทหรือสถาบันที่ใช้ระบบ
+- Domain: ขอบเขตธุรกิจหรือบริบทอุตสาหกรรม
+- Process: กระบวนการที่ต้องการวิเคราะห์
+- Case: หนึ่งกรณีหรือหนึ่งรอบการดำเนินกระบวนการ
+- Event: กิจกรรมหรือการเปลี่ยนสถานะภายใน Case
+- Activity: ชื่อหรือประเภท Event ที่ปรับเป็นมาตรฐาน
+- Resource: บุคคล ทีม เครื่องจักร บริการ หรือระบบที่เกี่ยวข้อง
+- Timestamp: เวลาที่ Event เกิดขึ้น
+- Attribute: ข้อมูลบริบทเพิ่มเติมของ Case หรือ Event
+- Business Rule: กฎหรือข้อจำกัดการดำเนินงานที่กำหนดค่าได้
+- KPI: ตัวชี้วัดประสิทธิภาพที่กำหนดค่าได้
+- Process Model: กระบวนการอ้างอิงหรือกระบวนการที่คาดหวัง
+
+4.2 ชั้นการกำหนดค่าโดเมน
+แต่ละกระบวนการต้องมีการกำหนดค่าที่ระบุการตีความแนวคิดสากลในโดเมนนั้น โดยประกอบด้วยโปรไฟล์โดเมน ชื่อและคำอธิบายกระบวนการ การจับคู่ Case ID, Activity, Timestamp และ Resource การจับคู่วงจรชีวิต Event (หากมี) Attribute ระดับ Case และ Event นิยาม KPI, Business Rule, SLA, Process Model ที่คาดหวัง ตลอดจนคำศัพท์และคำอธิบายเฉพาะกระบวนการ
+
+4.3 หลีกเลี่ยงตรรกะเฉพาะโดเมนในแกนหลัก
+แกนหลักไม่ควรมีเงื่อนไข เช่น หากเป็น E-commerce ให้คำนวณเวลาจัดส่ง หากเป็น Banking ให้คำนวณเวลาการอนุมัติสินเชื่อ หรือหากเป็น Healthcare ให้คำนวณเวลารอผู้ป่วย แต่ละโดเมนควรให้ KPI และ Semantic Mapping ที่กำหนดค่าได้ แล้วให้กลไกวิเคราะห์นำการคำนวณที่ใช้ซ้ำได้ไปทำงาน ส่วนการวิเคราะห์เฉพาะทางอาจเพิ่มเป็นโมดูลแยก โดยไม่กระทบโมเดลข้อมูลสากล
+
+5. ตัวอย่างโดเมนที่รองรับ (SUPPORTED DOMAIN EXAMPLES)
+
+ตัวอย่างต่อไปนี้แสดงความเป็นไปได้ในการใช้งาน ไม่ได้หมายความว่าทุกโดเมนจะรองรับครบถ้วนในรุ่นแรก
+
+5.1 อีคอมเมิร์ซ — กระบวนการ Order-to-Delivery
+KPI: ระยะเวลาตั้งแต่สั่งซื้อจนจบกระบวนการ, เวลายืนยันชำระเงิน, เวลาจัดเตรียมสินค้า, อัตราจัดส่งตรงเวลา, อัตรายกเลิก, อัตราจัดส่งไม่สำเร็จ และอัตราคืนสินค้า
+
+5.2 ธนาคารและการเงิน — กระบวนการ Loan Approval
+KPI: ระยะเวลาดำเนินการคำขอ, อัตราอนุมัติ, อัตราปฏิเสธ, การปฏิบัติตาม SLA, อัตราตรวจสอบด้วยเจ้าหน้าที่ และอัตราทำงานซ้ำ
+
+5.3 การดูแลสุขภาพ — กระบวนการ Patient Admission
+KPI: เวลารอผู้ป่วย, ระยะเวลารับผู้ป่วย, เวลาระหว่างขั้นตอนทางคลินิก, การปฏิบัติตาม SLA และอัตรายกเลิกหรือไม่มาตามนัด
+
+5.4 การผลิต — กระบวนการ Production Process
+KPI: รอบเวลาการผลิต, อัตราการใช้เครื่องจักร, อัตราของเสีย, อัตราทำงานซ้ำ, Throughput และ Downtime
+
+5.5 ประกันภัย — กระบวนการ Claim Processing
+KPI: ระยะเวลาพิจารณาคำร้อง, อัตราแก้ไขได้ตั้งแต่ครั้งแรก, อัตราทำงานซ้ำ, อัตราอนุมัติ และการปฏิบัติตาม SLA
+
+5.6 ทรัพยากรบุคคล — กระบวนการ Recruitment
+KPI: Time to Hire, เวลาของแต่ละขั้นตอน, อัตราผู้สมัครถอนตัว, อัตราสัมภาษณ์ต่อการเสนอจ้าง และอัตราตอบรับข้อเสนอ
+
+5.7 การปฏิบัติการ IT — กระบวนการ Incident Management
+KPI: เวลาเฉลี่ยในการรับทราบเหตุการณ์, เวลาเฉลี่ยในการแก้ไข, อัตราละเมิด SLA, อัตราเปิดเหตุการณ์ซ้ำ และอัตราการส่งต่อปัญหา
+
+5.8 การจัดซื้อจัดจ้าง — กระบวนการ Purchase-to-Pay
+KPI: ระยะเวลาคำขอจัดซื้อ, เวลาดำเนินการใบสั่งซื้อ, เวลาตรวจสอบใบแจ้งหนี้, ความล่าช้าในการชำระเงิน และอัตราข้อยกเว้น
+
+6. ภาพรวมสถาปัตยกรรมระบบ (SYSTEM ARCHITECTURE)
+
+แพลตฟอร์มประกอบด้วย 4 ชั้นหลัก
+
+6.1 User and Workspace Layer — ชั้นผู้ใช้และพื้นที่ทำงาน
+รับผิดชอบการจัดการองค์กรและ Workspace การยืนยันตัวตนและสิทธิ์ผู้ใช้ การเลือกโดเมน การสร้างและกำหนดค่ากระบวนการ การอัปโหลดข้อมูลและจัดการแหล่งข้อมูล แดชบอร์ด การสนทนากับ AI Agent และการจัดการสถานการณ์จำลองกับคำแนะนำ
+
+6.2 Domain Configuration Layer — ชั้นกำหนดค่าโดเมน
+รับผิดชอบโปรไฟล์โดเมน แม่แบบกระบวนการ การจับคู่ฟิลด์ การปรับ Activity เป็นมาตรฐาน นิยาม KPI, Business Rule, SLA, Process Model อ้างอิง ตลอดจนคำศัพท์และบริบทเฉพาะโดเมน
+
+6.3 Universal Core Engine — กลไกหลักสากล
+รับผิดชอบการตรวจสอบและปรับข้อมูลเป็นมาตรฐาน การประมวลผล Event Log, Process Discovery, Performance Analytics, Variant Analysis, Bottleneck Detection, Anomaly Detection, Conformance Checking, Root Cause Analysis, Process Simulation และ Optimization Analysis
+
+6.4 AI Agent Layer — ชั้น AI Agent
+ทำความเข้าใจคำถามภายใต้บริบทกระบวนการ เลือกเครื่องมือวิเคราะห์ ดึงผลลัพธ์ ตรวจสอบหลักฐาน อธิบายข้อค้นพบด้วยภาษาธุรกิจ สร้างคำแนะนำ เปรียบเทียบสถานการณ์ และจัดทำสรุปสำหรับผู้บริหาร
+
+กฎสำคัญ: AI Agent ต้องไม่สร้างค่า KPI หรือคำนวณตัวเลขสำคัญด้วยการคาดเดาของโมเดลภาษา การคำนวณต้องมาจากเครื่องมือวิเคราะห์ ส่วนโมเดลภาษามีหน้าที่ตีความและอธิบายผลจากเครื่องมือ
+
+7. โมดูลการทำงาน (FUNCTIONAL MODULES)
+
+โมดูล 1: การเชื่อมต่อข้อมูลและจัดการ Event Log
+วัตถุประสงค์: นำเข้าข้อมูลการดำเนินงานและแปลงเป็น Event Log มาตรฐาน
+ความสามารถ: อัปโหลด CSV และ Excel, นำเข้าฐานข้อมูลและ API ในรุ่นถัดไป, จับคู่คอลัมน์และ Case ID, Activity, Timestamp, Resource, Attribute, ตรวจสอบชนิดข้อมูล ค่าที่หาย Event ซ้ำ Timestamp ไม่ถูกต้องและลำดับ Event, สร้างรายงานคุณภาพข้อมูล, แสดงตัวอย่างข้อมูลที่ปรับมาตรฐาน และบันทึกการตั้งค่าการนำเข้าเพื่อนำกลับมาใช้
+ผลลัพธ์: Event Log ที่ผ่านการตรวจสอบและพร้อมวิเคราะห์
+
+โมดูล 2: การกำหนดค่าโดเมนและกระบวนการ
+วัตถุประสงค์: ให้ผู้ใช้กำหนดค่ากระบวนการได้โดยไม่ต้องแก้แกนหลัก
+ความสามารถ: สร้างหรือเลือกโดเมนและกระบวนการ เลือกแม่แบบ กำหนด Case ID จับคู่ Activity กำหนด Attribute, KPI, Business Rule และ SLA อัปโหลดหรือกำหนด Process Model ที่คาดหวัง และบันทึกเป็นแม่แบบใช้ซ้ำ
+ผลลัพธ์: การกำหนดค่าที่บอกระบบว่าจะตีความและวิเคราะห์ข้อมูลอย่างไร
+
+โมดูล 3: กลไกค้นพบกระบวนการ (PROCESS DISCOVERY ENGINE)
+วัตถุประสงค์: สร้างภาพกระบวนการจริงจากข้อมูล Event
+ความสามารถ: ค้นพบ Process Map และลำดับ Activity ระบุ Process Variant แสดงความถี่การเปลี่ยนผ่านและจำนวน Case เปรียบเทียบ Variant ระบุ Loop และกิจกรรมซ้ำ กิจกรรมที่ถูกข้าม การเปลี่ยนผ่านที่ไม่คาดคิด และกรองตามช่วงเวลา Segment, Resource และ Attribute
+เทคโนโลยีที่อาจใช้: PM4Py, Python, Pandas และ PostgreSQL
+ผลลัพธ์: Process Map แบบโต้ตอบและการวิเคราะห์ Variant
+
+โมดูล 4: การวิเคราะห์ประสิทธิภาพกระบวนการ (PROCESS PERFORMANCE ANALYTICS)
+วัตถุประสงค์: วัดประสิทธิภาพด้วย KPI ที่กำหนดค่าได้
+KPI ทั่วไป: End-to-End Cycle Time, Activity Processing Time, Waiting Time, Throughput, อัตราปิด Case, Rework Rate, Exception Rate, SLA Compliance, ภาระงาน Resource และต้นทุนต่อ Case เมื่อมีข้อมูล
+ความสามารถ: กำหนดและคำนวณ KPI วิเคราะห์แนวโน้ม เปรียบเทียบ Segment, Variant, Resource และช่วงเวลา รวมถึงสร้าง Dashboard และรายงาน
+ผลลัพธ์: Dashboard ประสิทธิภาพและผล KPI โดยละเอียด
+
+โมดูล 5: การตรวจจับจุดคอขวดและความผิดปกติ (BOTTLENECK AND ANOMALY DETECTION)
+วัตถุประสงค์: ระบุพฤติกรรมผิดปกติและกิจกรรมที่ลดประสิทธิภาพ
+ความสามารถ: ตรวจจับเวลารอหรือเวลาประมวลผลสูง Cycle Time ผิดปกติ การเปลี่ยนแปลงประสิทธิภาพฉับพลัน Variant ผิดปกติ กิจกรรมซ้ำและ Rework ความเสี่ยง SLA จัดอันดับผลกระทบและแสดงหลักฐาน
+วิธีที่อาจใช้: Statistical Thresholds, Interquartile Range, Z-score เมื่อสมมติฐานเหมาะสม, Isolation Forest, Clustering และ Time-series Anomaly Detection
+ผลลัพธ์: รายการจุดคอขวดและความผิดปกติ พร้อมหลักฐาน Case ช่วงเวลาและระดับความรุนแรง
+
+โมดูล 6: การตรวจสอบความสอดคล้อง (CONFORMANCE CHECKING)
+วัตถุประสงค์: เปรียบเทียบพฤติกรรมจริงกับ Process Model หรือ Business Rule ที่คาดหวัง
+ความสามารถ: เปรียบเทียบกระบวนการจริงกับโมเดลอ้างอิง ตรวจจับกิจกรรมที่ถูกข้ามหรือผิดลำดับ การเปลี่ยนผ่านที่ไม่ได้รับอนุญาต ขั้นตอนซ้ำ การละเมิด SLA หรือ Business Rule คำนวณตัวชี้วัดความสอดคล้องเมื่อรองรับ และแสดงจุดเบี่ยงเบนพร้อม Case ที่ได้รับผลกระทบ
+เทคโนโลยีที่อาจใช้: PM4Py Conformance Checking และ Rule Engine ที่กำหนดค่าได้
+ผลลัพธ์: รายงานแสดงความแตกต่างระหว่างพฤติกรรมจริงกับพฤติกรรมที่คาดหวัง
+
+โมดูล 7: การวิเคราะห์สาเหตุที่เป็นไปได้ (ROOT CAUSE ANALYSIS)
+วัตถุประสงค์: ตรวจสอบปัจจัยที่เกี่ยวข้องกับความล่าช้า ความล้มเหลว และปัญหาประสิทธิภาพ
+ความสามารถ: เลือกปัญหาเป้าหมาย เปรียบเทียบ Case ที่ได้รับและไม่ได้รับผลกระทบ แบ่งกลุ่มตาม Attribute วิเคราะห์เวลารอและเวลาประมวลผลระดับ Activity วิเคราะห์ Resource, Workload และ Variant ระบุความสัมพันธ์ทางสถิติ จัดอันดับปัจจัยที่อาจอธิบายปัญหา และแสดงหลักฐานกับข้อจำกัด
+วิธีที่อาจใช้: Descriptive Statistics, Group Comparison, Correlation Analysis, Decision Trees, Feature Importance, Regression และวิธีทางสถิติอื่น
+ข้อสำคัญ: ต้องแยก Correlation ออกจาก Causation หากไม่มีการออกแบบเชิงสาเหตุหรือการทดลองที่เหมาะสม ให้รายงานว่าเป็นความสัมพันธ์หรือปัจจัยที่อาจมีส่วนเกี่ยวข้อง ไม่ใช่สาเหตุโดยตรง
+ผลการวิเคราะห์แต่ละรายการควรมีคำอธิบาย หลักฐาน ช่วงเวลา จำนวน Case กลุ่มเปรียบเทียบ วิธีที่ใช้ ตัวบ่งชี้ความเชื่อมั่นเมื่อเหมาะสม ข้อจำกัด และคำเตือนด้านคุณภาพข้อมูล
+
+โมดูล 8: การจำลองและเพิ่มประสิทธิภาพกระบวนการ (PROCESS SIMULATION AND OPTIMIZATION)
+วัตถุประสงค์: ประเมินการเปลี่ยนแปลงก่อนนำไปใช้จริง
+ความสามารถ: สร้าง Baseline Scenario เปลี่ยนความจุ Resource เวลาบริการ Activity อัตรางานเข้า Routing Rules และตารางทำงาน เปรียบเทียบสถานการณ์ ประมาณ Cycle Time, Waiting Time, Throughput, Resource Utilization และ SLA แสดงสมมติฐานกับพารามิเตอร์ และทำ Sensitivity Analysis
+เทคโนโลยีที่อาจใช้: SimPy, Python และการแจกแจงทางสถิติที่ปรับตามเวลาบริการที่สังเกตได้เมื่อเหมาะสม
+ข้อสำคัญ: ผลจำลองเป็นค่าประมาณภายใต้สมมติฐาน ไม่ใช่การรับประกันผลจริง
+ผลลัพธ์: รายงานเปรียบเทียบสถานการณ์ สมมติฐาน การเปลี่ยนแปลง KPI ที่ประมาณการ และข้อจำกัด
+
+โมดูล 9: AI Process Intelligence Agent
+วัตถุประสงค์: ให้ผู้ใช้ตรวจสอบกระบวนการด้วยภาษาธรรมชาติ
+ตัวอย่างคำถาม: เหตุใด Case จึงใช้เวลานานกว่าคาด, Activity ใดมีเวลารอมากที่สุด, Variant ใดมีประสิทธิภาพแย่ที่สุด, Case ใดละเมิด SLA, ปัจจัยใดเกี่ยวข้องกับผลลัพธ์ล้มเหลว, จะเกิดอะไรขึ้นหากเพิ่ม Resource และสรุปปัญหาสำคัญของเดือนนี้
+บทบาทที่แนะนำ:
+- Orchestrator Agent: ทำความเข้าใจคำขอและประสานเครื่องมือ
+- Process Analyst: ตรวจสอบ Process Map, Variant และ KPI
+- Bottleneck Analyst: ตรวจสอบความล่าช้าและความผิดปกติ
+- Compliance Analyst: ตรวจสอบกฎและพฤติกรรมที่คาดหวัง
+- Root Cause Analyst: ตรวจสอบปัจจัยที่อาจมีส่วนเกี่ยวข้อง
+- Optimization Analyst: จัดทำและเปรียบเทียบ Simulation
+- Report Generator: สร้างสรุปสำหรับผู้บริหาร
+แนวทางพัฒนา: LangGraph สำหรับ Orchestration, LLM สำหรับทำความเข้าใจและอธิบาย, Python Analytical Functions เป็น Tools, SQL Query Tools ที่มีสิทธิ์เข้มงวด และการค้นคืนข้อมูล Configuration, SOP และ Business Rules
+บทบาทไม่จำเป็นต้องเป็น LLM แยกกัน อาจเป็น Node หรือ Workflow เฉพาะทางในกราฟเดียว
+ความปลอดภัย: ใช้ Read-only เป็นค่าเริ่มต้น ตรวจสอบ Input จำกัดสิทธิ์ตามองค์กรและกระบวนการ แสดงหลักฐาน งดตอบเมื่อข้อมูลไม่พอ ห้ามสร้างผลลัพธ์ และต้องมีมนุษย์อนุมัติก่อนเปลี่ยนแปลงการดำเนินงาน
+
+โมดูล 10: การติดตามคำแนะนำและการปรับปรุง (RECOMMENDATION AND IMPROVEMENT TRACKING)
+วัตถุประสงค์: ติดตามข้อเสนอและประเมินผลลัพธ์ที่วัดได้
+ความสามารถ: สร้างคำแนะนำ อธิบายปัญหาที่ต้องการแก้ เชื่อมโยงหลักฐาน ประมาณผลกระทบ บันทึกสถานะ กำหนดผู้รับผิดชอบและวันที่ดำเนินการ เปรียบเทียบ KPI ก่อนและหลัง บันทึกผลที่สังเกตได้ และติดตามความสำเร็จ
+ผลลัพธ์: ประวัติคำแนะนำ การตัดสินใจ สถานะการดำเนินงาน และผลลัพธ์
+
+8. โมเดลข้อมูล Event Log มาตรฐาน (STANDARD EVENT LOG DATA MODEL)
+
+ฟิลด์ขั้นต่ำ:
+- case_id: ตัวระบุหนึ่งกรณีของกระบวนการ
+- activity: ชื่อกิจกรรม
+- timestamp: เวลาที่ Event เกิดขึ้น
+
+ฟิลด์ที่แนะนำ:
+event_id, organization_id, process_id, case_id, activity, timestamp, event_end_time (ถ้ามี), resource_id, resource_type, department, status, channel, priority และ attributes
+
+ตัวอย่าง Event ที่ปรับเป็นมาตรฐาน:
+{
+  "event_id": "EVT-001",
+  "organization_id": "ORG-001",
+  "process_id": "PROC-001",
+  "case_id": "CASE-001",
+  "activity": "Payment Confirmed",
+  "timestamp": "2026-12-10T10:30:00Z",
+  "resource_id": "PAYMENT-SERVICE",
+  "attributes": {
+    "amount": 2500,
+    "payment_method": "credit_card"
+  }
+}
+
+attributes ใช้เก็บข้อมูลเพิ่มเติมเฉพาะโดเมนได้ ฟิลด์ที่ถูกค้นหาบ่อยหรือสำคัญต่อการวิเคราะห์ควรพิจารณาแยกเป็นคอลัมน์หรือโครงสร้าง Attribute ที่ระบุชนิดข้อมูล ระบบควรเก็บค่าต้นฉบับและ Metadata การจับคู่เพื่อให้ตรวจสอบย้อนกลับไปยังแหล่งข้อมูลได้
+
+9. ภาพรวมโครงสร้างฐานข้อมูล (DATABASE SCHEMA OVERVIEW)
+
+ตารางที่แนะนำและฟิลด์สำคัญ:
+
+organizations: id, name, created_at
+users: id, organization_id, name, email, role, created_at
+domains: id, name, description
+domain_profiles: id, organization_id, domain_id, configuration, created_at, updated_at
+processes: id, organization_id, domain_id, name, description, status, created_at
+process_templates: id, domain_id, name, description, template_configuration
+data_sources: id, organization_id, process_id, source_type, source_name, configuration, created_at
+import_jobs: id, organization_id, process_id, data_source_id, status, data_quality_summary, created_at
+cases: id, organization_id, process_id, external_case_id, attributes, created_at
+events: id, organization_id, process_id, case_id, activity_id, timestamp, event_end_time, resource_id, attributes, source_record_id
+activities: id, process_id, normalized_name, description
+activity_mappings: id, process_id, source_activity_name, normalized_activity_id
+resources: id, organization_id, process_id, external_resource_id, name, resource_type, attributes
+kpi_definitions: id, process_id, name, description, calculation_definition, unit, target_value, warning_threshold
+business_rules: id, process_id, name, rule_definition, severity, enabled
+process_models: id, process_id, model_type, model_definition, version
+analysis_runs: id, organization_id, process_id, analysis_type, parameters, status, created_at
+analysis_results: id, analysis_run_id, result_type, result_data, created_at
+anomalies: id, process_id, analysis_run_id, anomaly_type, severity, evidence, affected_case_count
+root_cause_findings: id, process_id, analysis_run_id, finding, evidence, method, limitations
+simulation_scenarios: id, process_id, name, parameters, created_by, created_at
+simulation_results: id, scenario_id, baseline_comparison, result_data, assumptions
+recommendations: id, process_id, finding_id, description, expected_impact, status, owner_id
+recommendation_outcomes: id, recommendation_id, measurement_period, before_metrics, after_metrics, observed_outcome
+agent_runs: id, organization_id, process_id, user_id, input, tool_trace, output, status, created_at
+
+หมายเหตุการออกแบบฐานข้อมูล:
+- ใช้ organization_id เพื่อแยกข้อมูล Tenant
+- ใช้ process_id เพื่อแยกข้อมูลและ Configuration ของแต่ละกระบวนการ
+- สร้าง Index ให้ organization_id, process_id, case_id, activity_id และ timestamp
+- พิจารณา PostgreSQL JSONB สำหรับ attributes และ configuration
+- ไม่จัดเก็บข้อมูลทั้งหมดเป็น JSON ควรรักษาความสัมพันธ์และฟิลด์สำคัญแบบ Relational
+- ใช้ Row-Level Security หรือการควบคุมสิทธิ์เทียบเท่า
+- กำหนดนโยบายเก็บรักษาและลบข้อมูล
+
+10.1 การรองรับหลายองค์กรและการแยกข้อมูล (MULTI-TENANCY AND DATA ISOLATION)
+
+แต่ละองค์กรต้องเข้าถึงได้เฉพาะข้อมูลของตนเอง มาตรการที่จำเป็น ได้แก่ Query ที่จำกัดตามองค์กร, RBAC, สิทธิ์ระดับกระบวนการ, การจัดเก็บไฟล์อย่างปลอดภัย, Audit Log สำหรับการกระทำสำคัญ, Background Job ที่คำนึงถึง Tenant, การเข้าถึงเครื่องมือ AI ที่คำนึงถึง Tenant และห้ามดึงข้อมูลข้ามองค์กรใน RAG หรือ Agent
+AI Agent ต้องมีสิทธิ์เท่ากับผู้ใช้ที่เริ่มคำขอ
+
+11. สถาปัตยกรรม AI (AI ARCHITECTURE)
+
+ลำดับการทำงาน:
+1. ผู้ใช้ส่งคำถาม
+2. Agent ระบุองค์กร โดเมน และกระบวนการที่เลือก
+3. โหลด Process Configuration, KPI Definitions และ Business Rules ที่เกี่ยวข้อง
+4. จำแนกประเภทคำถาม
+5. Orchestrator เลือกเครื่องมือวิเคราะห์
+6. เครื่องมือค้นข้อมูลที่ได้รับอนุญาตและคำนวณแบบ Deterministic
+7. Agent ได้รับผลลัพธ์แบบมีโครงสร้างและหลักฐาน
+8. Agent อธิบายข้อค้นพบ ความไม่แน่นอน และข้อจำกัด
+9. Agent อาจเตรียมคำแนะนำหรือ Simulation
+10. ผู้ใช้ตรวจสอบและอนุมัติการดำเนินการ
+
+ตัวอย่างเครื่องมือวิเคราะห์:
+get_process_summary(), calculate_kpi(), get_process_variants(), identify_bottlenecks(), detect_anomalies(), check_conformance(), compare_case_groups(), analyze_candidate_factors(), run_simulation(), compare_scenarios(), generate_report()
+
+RAG ใช้ค้นคืนเอกสาร เช่น SOP, นโยบายธุรกิจ, เอกสาร SLA, คำอธิบายกระบวนการ คำศัพท์ภายใน และแนวทางปฏิบัติงาน RAG ให้บริบทประกอบ แต่ไม่ใช้แทนการคำนวณจาก Event Data
+
+12. โดเมนสาธิตอีคอมเมิร์ซ (E-COMMERCE DEMO DOMAIN)
+
+อีคอมเมิร์ซเป็นโดเมนแรกสำหรับตรวจสอบแพลตฟอร์ม กระบวนการสาธิตคือ Order-to-Delivery / Order Fulfillment
+
+ตัวอย่างกิจกรรม:
+1. Order Placed — ลูกค้าสั่งซื้อ
+2. Payment Confirmed — ยืนยันการชำระเงิน
+3. Inventory Allocated — จัดสรรสินค้าคงคลัง
+4. Picking — หยิบสินค้า
+5. Packing — บรรจุสินค้า
+6. Ready to Ship — เตรียมสินค้าพร้อมจัดส่ง
+7. Handed to Carrier — ส่งมอบให้ผู้ขนส่ง
+8. Out for Delivery — อยู่ระหว่างนำส่ง
+9. Delivered — จัดส่งสำเร็จ
+
+เส้นทางทางเลือก:
+- Payment Failed -> Cancelled: ชำระเงินไม่สำเร็จ -> ยกเลิก
+- Inventory Unavailable -> Backorder or Cancelled: สินค้าไม่เพียงพอ -> ค้างส่งหรือยกเลิก
+- Picking Failed -> Re-picking: หยิบไม่สำเร็จ -> หยิบใหม่
+- Packing Failed -> Re-packing: บรรจุไม่สำเร็จ -> บรรจุใหม่
+- Delivery Attempt Failed -> Re-delivery: จัดส่งไม่สำเร็จ -> นำส่งอีกครั้ง
+- Customer Cancellation: ลูกค้าขอยกเลิก
+- Return or Refund: คืนสินค้าหรือคืนเงิน
+
+Attribute ระดับ Case ตัวอย่าง: order_value, customer_segment, payment_method, shipping_provider, warehouse_id, product_category, sales_channel และ priority
+Resource ตัวอย่าง: ทีมคลังสินค้า, พนักงานหยิบสินค้า, สถานีบรรจุ, ระบบชำระเงิน และผู้ให้บริการขนส่ง
+
+KPI สำหรับการสาธิต: End-to-End Cycle Time, Processing Time, Waiting Time, On-Time Delivery Rate, SLA Compliance, Rework Rate, Cancellation Rate, Failed Delivery Rate, Return Rate และ Cost per Order เมื่อมีข้อมูลต้นทุน
+
+คำถามสาธิต: Activity ใดมีเวลารอสูงสุด, Variant ใดใช้เวลานานที่สุด, Case ใดเสี่ยงผิด SLA, ปัจจัยใดเกี่ยวข้องกับการจัดส่งล่าช้า, จะเกิดอะไรขึ้นหากเพิ่มความสามารถในการบรรจุ และควรตรวจสอบการปรับปรุงใดก่อน
+
+การสาธิตต้องใช้ Universal Event Schema และเครื่องมือวิเคราะห์หลักชุดเดียวกับโดเมนอื่น
+
+13. การตรวจสอบการรองรับหลายโดเมน (VALIDATING MULTI-DOMAIN SUPPORT)
+
+การเลือกชื่อโดเมนได้หลายชื่อเพียงอย่างเดียวไม่เพียงพอที่จะยืนยันว่าระบบรองรับหลายโดเมน การทดสอบควรทำดังนี้:
+1. นำเข้า Event Log จากโดเมนใหม่
+2. จับคู่ Case ID, Activity, Timestamp และ Resource
+3. กำหนดคำศัพท์เฉพาะโดเมน
+4. กำหนด KPI และ Business Rules
+5. เรียกใช้ Process Discovery และ Analytics Engine ชุดเดิม
+6. สร้าง Process Map, Variant และผลประสิทธิภาพ
+7. ใช้ AI Agent ตรวจสอบกระบวนการ
+8. ยืนยันว่าไม่ต้องแก้โค้ดแกนหลักเฉพาะโดเมน
+
+โดเมนที่แนะนำเป็นลำดับที่สองคือ Banking — Loan Approval เพราะกระบวนการ คำศัพท์ KPI และกฎทางธุรกิจแตกต่างจาก E-commerce อย่างชัดเจน
+
+ตัวอย่างกิจกรรม Loan Approval:
+- Application Submitted — ส่งคำขอสินเชื่อ
+- Document Verification — ตรวจสอบเอกสาร
+- Credit Assessment — ประเมินเครดิต
+- Manual Review — ตรวจสอบโดยเจ้าหน้าที่
+- Approval Decision — ตัดสินใจอนุมัติ
+- Contract Preparation — จัดเตรียมสัญญา
+- Contract Signed — ลงนามในสัญญา
+- Loan Disbursed — เบิกจ่ายสินเชื่อ
+
+KPI ตัวอย่าง: Application Processing Time, Approval Rate, Rejection Rate, Manual Review Time, SLA Compliance และ Rework Rate
+การสาธิต E-commerce และ Banking ต้องใช้ Event Model, Process Discovery, Analytics, Anomaly Detection Framework และ Agent Orchestration แกนหลักชุดเดียวกัน ความแตกต่างต้องกำหนดผ่าน Configuration
+
+14. เทคโนโลยีที่ใช้พัฒนา (TECHNOLOGY STACK)
+
+Backend: Python, FastAPI, Pydantic
+Data Processing: Pandas, NumPy, SQL
+Database: PostgreSQL และ JSONB สำหรับข้อมูลยืดหยุ่น
+Process Mining: PM4Py
+Machine Learning: Scikit-learn และไลบรารีสถิติ
+Simulation: SimPy
+AI Agent: LangGraph, LLM ที่รองรับ Tool Calling และอาจใช้ RAG Framework กับ Vector Database
+Frontend: React หรือ Next.js, ไลบรารีแสดง Process Map และ Dashboard/Chart
+Infrastructure: Docker, GitHub Actions และ Cloud Deployment เมื่อพร้อม
+องค์ประกอบในอนาคต: Redis, Object Storage, Airflow หรือ Workflow Orchestrator อื่น และ dbt สำหรับ Analytical Transformation
+
+15. แผนการพัฒนา (DEVELOPMENT ROADMAP)
+
+ระยะเวลาโดยประมาณ 12–16 สัปดาห์สำหรับ Portfolio ที่มีขอบเขตค่อนข้างครบ ระยะเวลาอาจเปลี่ยนตามประสบการณ์และขอบเขตงาน
+
+PHASE 1: พื้นฐานธุรกิจและข้อมูล (สัปดาห์ 1–2)
+งาน: กำหนดความต้องการผลิตภัณฑ์ แนวคิดกระบวนการสากล Event Log Schema ฐานข้อมูล ชุดข้อมูล E-commerce จำลอง กระบวนการและ KPI และกฎคุณภาพข้อมูล
+สิ่งส่งมอบ: Product Specification, Data Dictionary, Database Schema, Synthetic Dataset และ Demo Process Definition
+
+PHASE 2: ข้อมูลสากลและ Process Mining (สัปดาห์ 3–5)
+งาน: สร้าง CSV Upload, Data Validation, Field Mapping, Activity Normalization, จัดเก็บ Event Log, เชื่อม PM4Py, ค้นพบ Process Map และวิเคราะห์ Variant
+สิ่งส่งมอบ: Event Log Pipeline, Process Discovery Module, Process Map Visualization และ Variant Analysis
+
+PHASE 3: Analytics และ Detection (สัปดาห์ 6–8)
+งาน: KPI Engine, คำนวณ Cycle Time และ Waiting Time, Performance Dashboard, Bottleneck Detection, Anomaly Detection, Conformance Checking และแสดงหลักฐานกับ Case ที่ได้รับผลกระทบ
+สิ่งส่งมอบ: KPI Dashboard, Bottleneck Report, Anomaly Report และ Conformance Report
+
+PHASE 4: Root Cause และ AI Agent (สัปดาห์ 9–11)
+งาน: เปรียบเทียบกลุ่ม Case วิเคราะห์ปัจจัย กำหนด Tool Interface สร้าง LangGraph Workflow โหลดบริบทโดเมน สร้างคำตอบจากหลักฐาน ควบคุมสิทธิ์เครื่องมือ Agent และทดสอบกรณีข้อมูลไม่เพียงพอ
+สิ่งส่งมอบ: Root Cause Analysis Module, AI Process Intelligence Agent, Tool Execution Trace และคำตอบที่มีหลักฐาน
+
+PHASE 5: Simulation และ Optimization (สัปดาห์ 12–13)
+งาน: Baseline Simulation กำหนดสมมติฐานเวลาบริการ เพิ่มพารามิเตอร์ Resource Capacity สร้างสถานการณ์ทางเลือก เปรียบเทียบผล และ Sensitivity Analysis
+สิ่งส่งมอบ: Simulation Engine, Scenario Comparison Interface และ Optimization Report
+
+PHASE 6: Productization และ Validation (สัปดาห์ 14–16)
+งาน: ปรับ Workspace และ Process Configuration เพิ่ม Recommendation Tracking ปรับ Dashboard/UX เพิ่ม Docker Deployment, Tests และ Documentation ตรวจสอบโดเมนที่สอง เช่น Banking และเตรียม Portfolio Demo
+สิ่งส่งมอบ: End-to-End Platform Demo, Multi-Domain Validation, GitHub Repository, Technical Documentation และ Demo Video หรือ Presentation
+
+16. ขอบเขต MVP (MVP SCOPE)
+
+MVP รุ่นแรกควรเน้น Workflow ที่ครบตั้งแต่ต้นจนจบ มากกว่าการทำฟีเจอร์ขั้นสูงทั้งหมด
+สิ่งที่จำเป็น:
+- CSV Event Log Upload
+- Data Validation และ Quality Report
+- Generic Field Mapping
+- Activity Normalization
+- E-commerce Process Configuration
+- Process Discovery ด้วย PM4Py
+- Process Map และ Variant Analysis
+- คำนวณ Cycle Time และ Waiting Time
+- Basic KPI Dashboard
+- Rule-based Bottleneck Detection
+- Basic Conformance Checking
+- AI Agent ที่เรียกใช้ Analytical Tools
+- Evidence-backed Answers
+
+หลัง MVP: Root Cause Analysis, Anomaly Detection, Simulation, Recommendation Tracking, Second-domain Validation และ Database/API Connectors
+
+17. ตัวชี้วัดการประเมินผล (EVALUATION METRICS)
+
+Data Quality: Missing Field Rate, Invalid Timestamp Rate, Duplicate Event Rate, Mapping Coverage และ Case Completeness
+Process Mining: Process Model Fitness, Precision เมื่อเหมาะสม, Variant Coverage และ Event/Case Coverage
+Machine Learning: Precision, Recall, F1-score, PR-AUC สำหรับงานที่ข้อมูลไม่สมดุล และ Calibration เมื่อใช้ค่าความน่าจะเป็น
+AI Agent: ความถูกต้องในการเลือก Tool, ความถูกต้องของตัวเลขเทียบกับเครื่องมือวิเคราะห์, Evidence Coverage, ความถูกต้องในการตีความ Configuration, การงดตอบเมื่อหลักฐานไม่พอ และการทดสอบ Permission/Tenant Isolation
+Simulation: เปรียบเทียบ Baseline กับพฤติกรรมจริง ความไวต่อพารามิเตอร์ ความเสถียรเมื่อรันซ้ำ และการบันทึกสมมติฐาน
+Business Outcomes: ลด Cycle Time, ลด Waiting Time, ปรับปรุง SLA, ลด Rework, เพิ่ม Throughput และผลกระทบด้านต้นทุนเมื่อมีข้อมูลที่เชื่อถือได้
+
+ห้ามอ้างว่าธุรกิจดีขึ้นจริงจากข้อมูลสังเคราะห์หรือ Simulation เพียงอย่างเดียว ต้องแยกผลจริง ค่าประมาณ และผลจำลองอย่างชัดเจน
+
+18. จุดเด่นของโครงการสำหรับ Portfolio (PORTFOLIO DIFFERENTIATORS)
+
+18.1 Domain-Agnostic Architecture: ใช้แนวคิดกระบวนการสากลและนิยามโดเมนที่กำหนดค่าได้
+18.2 Evidence-Based AI: AI Agent ใช้เครื่องมือวิเคราะห์และแสดงหลักฐานเบื้องหลังข้อค้นพบ
+18.3 What-if Simulation: ประเมินการเปลี่ยนแปลงก่อนนำไปใช้จริง
+18.4 Closed-Loop Improvement: ติดตามการนำคำแนะนำไปใช้และผลลัพธ์ที่วัดได้
+18.5 Multi-Domain Validation: ทดสอบแกนหลักเดียวกันกับ E-commerce Order-to-Delivery และ Banking Loan Approval
+18.6 Business-Oriented Output: อธิบายผลทางเทคนิคเป็นผลกระทบต่อการดำเนินงาน KPI จำนวน Case ที่ได้รับผลกระทบ และขั้นตอนถัดไป
+
+19. ลำดับการสาธิตระบบ (DEMO STORY)
+
+1. เปิดแพลตฟอร์มและเลือก E-commerce
+2. เปิดกระบวนการ Order-to-Delivery
+3. อัปโหลด Event Log จำลอง
+4. ตรวจสอบ Data Quality Report
+5. จับคู่คอลัมน์กับ Universal Event Schema
+6. ดู Process Map
+7. ตรวจสอบ Process Variant ที่พบบ่อย
+8. ตรวจสอบ Cycle Time, Waiting Time และ Delivery Performance
+9. ระบุ Bottleneck ที่สำคัญที่สุด
+10. ถาม AI Agent ว่าเหตุใดการจัดส่งล่าช้า
+11. ตรวจสอบหลักฐานและปัจจัยที่อาจเกี่ยวข้อง
+12. ตรวจสอบคำแนะนำ
+13. จำลองการเพิ่มความสามารถในการบรรจุสินค้า
+14. เปรียบเทียบ Baseline กับ Alternative Scenario
+15. นำเสนอ Executive Summary
+16. เปลี่ยนไปยัง Banking Loan Approval เพื่อแสดงว่าแกนหลักเดียวกันทำงานกับ Configuration ที่ต่างกันได้
+
+ขั้นตอนสุดท้ายสำคัญ เพราะแสดงว่า E-commerce เป็นเพียงโดเมนสาธิต ไม่ใช่ขอบเขตทางสถาปัตยกรรมของผลิตภัณฑ์
+
+20. สิ่งส่งมอบบน GitHub (GITHUB DELIVERABLES)
+
+โครงสร้าง Repository ที่แนะนำ:
+universal-process-intelligence/
+|-- backend/
+|   |-- api/
+|   |-- core/
+|   |   |-- event_schema/
+|   |   |-- normalization/
+|   |   |-- process_discovery/
+|   |   |-- analytics/
+|   |   |-- anomaly_detection/
+|   |   |-- conformance/
+|   |   |-- root_cause/
+|   |   |-- simulation/
+|   |-- domain_config/
+|   |   |-- ecommerce/
+|   |   |-- banking/
+|   |-- agents/
+|   |-- database/
+|   |-- tests/
+|-- frontend/
+|-- datasets/
+|   |-- ecommerce/
+|   |-- banking/
+|-- docs/
+|   |-- product_specification/
+|   |-- architecture/
+|   |-- data_dictionary/
+|   |-- api/
+|   |-- demo/
+|-- scripts/
+|-- docker/
+|-- README.md
+|-- docker-compose.yml
+
+Repository ควรมี Product Overview, Architecture Diagram, Universal Event Schema, Database Schema, Data Dictionary, Synthetic Dataset ที่ระบุว่าเป็นข้อมูลจำลอง, วิธีติดตั้ง, API Documentation, Screenshots, Demo Workflow, Evaluation Methodology และ Known Limitations
+
+21. ประเด็นทางวิศวกรรมที่สำคัญ (IMPORTANT ENGINEERING CONSIDERATIONS)
+
+- อย่าสมมติว่า Event Log ทุกชุดมี End Timestamp หากไม่มีให้คำนวณระยะเวลาอย่างระมัดระวังและบันทึกสมมติฐาน
+- รองรับ Event ที่เรียงลำดับผิดและระเบียนซ้ำ
+- กำหนดวิธีจัดการ Case ที่ไม่สมบูรณ์ใน KPI แต่ละตัว
+- ระบุวิธีจัดการ Timezone ให้ชัดเจน
+- เก็บ Data Lineage
+- การไม่มี Event ไม่ใช่หลักฐานยืนยันว่า Activity ไม่เคยเกิดขึ้น
+- แยก Waiting Time ออกจาก Processing Time
+- ห้ามสรุป Causation จาก Correlation
+- แสดง Sample Size และ Uncertainty เมื่อเหมาะสม
+- ไม่เปรียบเทียบ KPI ข้ามโดเมนหากนิยามไม่สามารถเทียบกันได้จริง
+- กำหนด KPI ให้ปรับค่าและจัดการเวอร์ชันได้
+- จัดการเวอร์ชัน Process Model และ Domain Configuration
+- แยกข้อมูล Tenant อย่างเข้มงวด
+- จำกัด AI Agent ให้ใช้เฉพาะข้อมูลที่ได้รับอนุญาต
+- ต้องมีมนุษย์อนุมัติก่อนเปลี่ยนแปลงการปฏิบัติงาน
+- Simulation เป็นค่าประมาณ ไม่ใช่คำรับประกัน
+
+22. คำนิยามผลิตภัณฑ์ขั้นสุดท้าย (FINAL PRODUCT DEFINITION)
+
+Universal Process Intelligence Platform คือแพลตฟอร์มข่าวกรองและเพิ่มประสิทธิภาพกระบวนการทางธุรกิจที่ไม่จำกัดเฉพาะโดเมน (Domain-Agnostic Business Process Intelligence and Optimization Platform)
+
+แพลตฟอร์มเปลี่ยน Event Data จากระบบธุรกิจต่าง ๆ ให้เป็นข้อมูลเชิงลึก ช่วยให้องค์กรเข้าใจการทำงานจริง ระบุความไม่มีประสิทธิภาพ ตรวจสอบปัจจัยที่อาจเกี่ยวข้อง ประเมินสถานการณ์การปรับปรุง และติดตามผลลัพธ์
+
+E-commerce Order-to-Delivery เป็นโดเมนสาธิตเริ่มต้น ส่วนการรองรับโดเมนอื่นในระยะยาวจะทำผ่านการกำหนด Process Definition, Event Mapping, KPI Definition, Business Rules และ Reference Models
+
+คำมั่นหลักของผลิตภัณฑ์:
+- ทำความเข้าใจกระบวนการธุรกิจที่กำหนดค่าไว้
+- ค้นพบสิ่งที่เกิดขึ้นจริง
+- ค้นหาจุดที่ประสิทธิภาพมีปัญหา
+- ตรวจสอบหลักฐาน
+- ประเมินแนวทางปรับปรุง
+- ติดตามว่าการปรับปรุงได้ผลหรือไม่
+
+สิ้นสุดเอกสาร
