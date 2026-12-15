@@ -410,3 +410,27 @@ def case_outcomes(
             assumptions.append("cases with several observations use their largest value")
     flag.index = flag.index.astype(str)
     return CaseOutcome(flag.astype(bool), definition, assumptions, list(obs.warnings))
+
+
+# KPI types whose value depends only on event times, so a simulated log can be
+# measured with the same definitions (Phase 5, core.simulation).
+TIME_BASED_KPI_TYPES = ("duration_between", "activity_duration", "waiting_before", "sla_compliance")
+
+
+def kpi_values_by_case_group(
+    events: pd.DataFrame, kpi: KpiDefinition, case_group: pd.Series
+) -> dict[str, float | None]:
+    """Value of one time-based KPI for each group of cases, in one pass.
+
+    ``case_group`` maps case_id -> group name (e.g. a simulation replication).
+    Uses the same observations and reducer as ``calculate_kpi``.
+    """
+    if kpi.type not in TIME_BASED_KPI_TYPES:
+        raise ValueError(f"KPI type {kpi.type!r} is not time based")
+    df = ordered(events)
+    df[el.CASE_ID] = df[el.CASE_ID].astype(str)
+    obs = _observe(df, kpi, None)
+    reduce = _reducer(obs, kpi, 0.0)
+    f = obs.frame
+    key = f[el.CASE_ID].map(case_group)
+    return {str(name): r3(reduce(part)) for name, part in f.groupby(key)}

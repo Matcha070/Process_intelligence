@@ -131,3 +131,10 @@ reference_model:
 glossary:
   carrier: บริษัทขนส่ง
   SLA: ส่งถึงลูกค้าภายใน 72 ชั่วโมงหลังสั่งซื้อ
+
+# Phase 5 (ADR-017): pickers and packers work for one warehouse only, so each
+# warehouse is its own resource pool in the what-if simulation.
+simulation:
+  resource_pools:
+    - { activity: Picking, partition_by: warehouse_id }
+    - { activity: Packing, partition_by: warehouse_id }

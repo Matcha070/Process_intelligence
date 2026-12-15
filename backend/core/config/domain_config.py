@@ -73,6 +73,26 @@ class CaseAttribute(BaseModel):
     type: str = "category"
 
 
+class ResourcePoolConfig(BaseModel):
+    """Simulation: the resources of ``activity`` form separate pools per value of
+    the case attribute ``partition_by`` (e.g. one pool per site)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    activity: str = Field(min_length=1)
+    partition_by: str | None = None
+
+
+class SimulationSettings(BaseModel):
+    """Optional ``simulation`` section (Phase 5, ADR-017)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    resource_pools: list[ResourcePoolConfig] = Field(default_factory=list)
+    replications: int = Field(30, ge=5, le=200)
+    baseline_tolerance_pct: float = Field(10.0, gt=0, le=100)
+
+
 class DomainConfig(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -87,6 +107,7 @@ class DomainConfig(BaseModel):
     business_rules: list[BusinessRule] = Field(default_factory=list)
     reference_model: ReferenceModel | None = None
     glossary: dict[str, str] = Field(default_factory=dict)
+    simulation: SimulationSettings | None = None
 
     @model_validator(mode="after")
     def check_activity_references(self) -> DomainConfig:
@@ -111,6 +132,18 @@ class DomainConfig(BaseModel):
             unknown = [a for a in self.reference_model.happy_path if a not in known]
             if unknown:
                 raise ValueError(f"reference_model refers to unknown activities: {unknown}")
+        if self.simulation:
+            attrs = {a.name for a in self.case_attributes}
+            for pool in self.simulation.resource_pools:
+                if pool.activity not in known:
+                    raise ValueError(
+                        f"simulation pool refers to unknown activity {pool.activity!r}"
+                    )
+                if pool.partition_by and attrs and pool.partition_by not in attrs:
+                    raise ValueError(
+                        f"simulation pool partition_by {pool.partition_by!r} "
+                        "is not a case attribute"
+                    )
         return self
 
     def alias_map(self) -> dict[str, str]:
