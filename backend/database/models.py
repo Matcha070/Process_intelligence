@@ -13,8 +13,10 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -284,6 +286,54 @@ class LlmCredential(Base):
     )
 
 
+class SimulationScenario(Base):
+    """A what-if scenario (docs/DataModel.md, ADR-017).
+
+    ``parameters`` is JSONB like ``configuration``: the scenario's list of
+    changes, validated by ``core.simulation.ScenarioChange``.
+    """
+
+    __tablename__ = "simulation_scenarios"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    organization_id: Mapped[uuid.UUID] = _org_fk()
+    process_id: Mapped[uuid.UUID] = _process_fk()
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    parameters: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    created_by: Mapped[str | None] = mapped_column(String(255))
+    created_at: Mapped[datetime] = _created_at()
+
+    __table_args__ = (
+        Index("ix_simulation_scenarios_org_process_created", "organization_id", "process_id",
+              "created_at"),
+    )  # fmt: skip
+
+
+class SimulationResult(Base):
+    """One run of a scenario against the baseline. ``result_data`` holds the full
+    ``AnalysisResult`` (metrics with CI, assumptions, warnings)."""
+
+    __tablename__ = "simulation_results"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    organization_id: Mapped[uuid.UUID] = _org_fk()
+    scenario_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("simulation_scenarios.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    replications: Mapped[int] = mapped_column(Integer, nullable=False)
+    seed: Mapped[int] = mapped_column(Integer, nullable=False)
+    baseline_error_pct: Mapped[float | None] = mapped_column(Float)
+    within_tolerance: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    result_data: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = _created_at()
+
+    __table_args__ = (Index("ix_simulation_results_scenario", "scenario_id"),)
+
+
 # Tables that carry organization_id and get row-level security (tenant isolation).
 TENANT_TABLES = (
     "processes",
@@ -292,4 +342,6 @@ TENANT_TABLES = (
     "import_jobs",
     "agent_runs",
     "llm_credentials",
+    "simulation_scenarios",
+    "simulation_results",
 )

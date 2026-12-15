@@ -8,7 +8,7 @@ from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import sessionmaker
 
 from agents.llm import LLMClient, LLMSettings, TyphoonClient
-from api.routes import agent, analytics, dev, llm_settings, processes
+from api.routes import agent, analytics, dev, llm_settings, processes, simulation
 from api.settings import Settings
 
 
@@ -44,6 +44,7 @@ def create_app(
     app.include_router(analytics.router)
     app.include_router(agent.router)
     app.include_router(llm_settings.router)
+    app.include_router(simulation.router)
     app.include_router(dev.router)
     return app
 
