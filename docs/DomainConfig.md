@@ -77,6 +77,18 @@ core มี **ชนิด KPI ทั่วไป** ชุดเดียว con
 
 ---
 
+### Simulation (ไม่บังคับ, Phase 5 — ADR-017)
+
+```yaml
+simulation:
+  replications: 30              # ค่าเริ่มต้น 30
+  baseline_tolerance_pct: 10    # baseline ต้องคลาดจาก cycle time จริงไม่เกินนี้
+  resource_pools:               # ขั้นตอนที่ resource ทำงานแยกกลุ่มกัน
+    - { activity: Packing, partition_by: warehouse_id }
+```
+
+ไม่ใส่ส่วนนี้ก็ได้: ทุกขั้นตอนที่มีเวลาทำงานและ resource จะได้ pool เดียวรวมกัน
+
 ## 4. ตัวอย่างเต็ม: E-commerce Order-to-Delivery
 
 ```yaml

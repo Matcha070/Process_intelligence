@@ -161,8 +161,8 @@ erDiagram
 | `analysis_results` | id, analysis_run_id, result_type, result_data, created_at |
 | `anomalies` | id, process_id, analysis_run_id, anomaly_type, severity, evidence, affected_case_count |
 | `root_cause_findings` | id, process_id, analysis_run_id, finding, evidence, method, limitations |
-| `simulation_scenarios` | id, process_id, name, parameters, created_by, created_at |
-| `simulation_results` | id, scenario_id, baseline_comparison, result_data, assumptions |
+| `simulation_scenarios` | id, organization_id, process_id, name, parameters (JSONB: changes), created_by, created_at |
+| `simulation_results` | id, organization_id, scenario_id, replications, seed, baseline_error_pct, within_tolerance, result_data (JSONB: AnalysisResult รวม assumptions) |
 | `recommendations` | id, process_id, finding_id, description, expected_impact, status, owner_id |
 | `recommendation_outcomes` | id, recommendation_id, measurement_period, before_metrics, after_metrics, observed_outcome |
 | `agent_runs` | id, organization_id, process_id, user_id, input, tool_trace, output, status, created_at |

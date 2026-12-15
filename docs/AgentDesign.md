@@ -70,8 +70,9 @@ flowchart TD
 | `check_conformance` | period, rule_ids? | การละเมิดกฎ/โมเดล + เคสที่กระทบ |
 | `compare_case_groups` | group_a_filter, group_b_filter, metrics | สถิติเปรียบเทียบสองกลุ่ม |
 | `analyze_candidate_factors` | target (เช่น "late_delivery"), attributes | ปัจจัยเรียงตามความสัมพันธ์ + วิธี + ข้อจำกัด |
-| `run_simulation` | changes (resource, service_time, arrival_rate) | KPI ที่ประมาณ + สมมติฐาน + ช่วงความเชื่อมั่น |
-| `compare_scenarios` | scenario_ids | ตารางเปรียบเทียบ |
+| `run_simulation` | changes (capacity, service_time, waiting_time, arrival_rate), period | KPI ที่ประมาณ + สมมติฐาน + ช่วงความเชื่อมั่น (ADR-017) |
+| `compare_scenarios` | scenarios (2–4 ชุด changes) | ตารางเปรียบเทียบกับ baseline |
+| `simulation_sensitivity` | delta_pct (10/20/30) | พารามิเตอร์ที่ทำให้ cycle time แกว่งมากสุด |
 | `generate_report` | period, audience | โครงรายงานที่อ้างอิง analysis_run_id |
 | `search_documents` | query | ข้อความจาก SOP/นโยบาย (เฉพาะขององค์กรนี้) |
 

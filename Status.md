@@ -1,8 +1,8 @@
 # Status.md — สถานะโปรเจกต์
 
 > **อัปเดตล่าสุด:** 2026-12-15
-> **Phase ปัจจุบัน:** Phase 4 — Root Cause และ AI Agent (โค้ดครบ รอทดสอบกับ Typhoon จริง + review)
-> **สถานะรวม:** 🟡 Phase 1–3 อยู่ใน PR 6 (รอ merge) · Phase 4 อยู่ใน PR ถัดไป (ต่อจาก PR 6)
+> **Phase ปัจจุบัน:** Phase 5 — Simulation และ Optimization (โค้ดครบ รอ review)
+> **สถานะรวม:** 🟡 Phase 1–4 อยู่ใน PR 6 (รอ merge) · Phase 5 อยู่ใน PR ถัดไป (ต่อจาก PR 6)
 
 ไฟล์นี้ตอบ 3 คำถาม: **ทำอะไรไปแล้ว · กำลังทำอะไร · ต่อไปทำอะไร**
 อัปเดตทุกครั้งที่จบงานหนึ่งชิ้น (ทั้งคนและ AI)
@@ -18,7 +18,7 @@
 | 2 | ข้อมูลสากลและ Process Mining | 🟢 เสร็จ (รอ merge) | ██████████ 100% |
 | 3 | Analytics และ Detection | 🟢 เสร็จ (รอ merge) | ██████████ 100% |
 | 4 | Root Cause และ AI Agent | 🟡 รอทดสอบกับ Typhoon จริง | ████████░░ 80% |
-| 5 | Simulation และ Optimization | ⚪ ยังไม่เริ่ม | ░░░░░░░░░░ 0% |
+| 5 | Simulation และ Optimization | 🟢 เสร็จ (รอ review/merge) | ██████████ 100% |
 | 6 | Productization และ Validation | ⚪ ยังไม่เริ่ม | ░░░░░░░░░░ 0% |
 
 สัญลักษณ์: 🟢 เสร็จ · 🟡 กำลังทำ · 🔴 ติดปัญหา · ⚪ ยังไม่เริ่ม
@@ -76,17 +76,29 @@
 - [x] ใส่ Typhoon key จากหน้าเว็บได้ (การ์ด "ตั้งค่า AI" ในแท็บถาม AI): เก็บแบบเข้ารหัสต่อองค์กร (ตาราง `llm_credentials`, migration 0004), แสดงแค่ 4 ตัวท้าย, มีปุ่มทดสอบการเชื่อมต่อ — [ADR-016](docs/Decisions.md)
 - [x] ชุดคำถาม A1–A10 (`backend/tests/agent/test_questions.yaml`) ผ่านกับ LLM จำลอง; root cause เจอ GT-E2 (CARRIER-C) และ GT-E1 (WH-B) เป็นอันดับ 1
 
+**Phase 5**
+- [x] Simulation Engine (`core/simulation/`, [ADR-017](docs/Decisions.md)): SimPy แบบ trace-driven — เล่นเวลาเข้าจริงซ้ำ, หยิบเคสจริงแบบ bootstrap (เส้นทาง + เวลารอ + เวลาทำงาน), resource pool อัตโนมัติ (capacity = จำนวนคนที่เคยทำ) แยกกลุ่มตาม config `simulation.resource_pools`
+- [x] Scenario: เปลี่ยน capacity (+/− คน ต่อ pool), เวลาทำงาน, เวลารอ (ทั้งหมด / ขั้นตอน / กลุ่มเคส), อัตรางานเข้า; ตรวจ scenario ก่อนรัน (ขั้นตอนไม่มี pool, capacity < 1, กลุ่มที่ไม่มีจริง)
+- [x] Scenario Comparison: 30 replications + 95% CI + ส่วนต่างจาก baseline พร้อม CI (common random numbers), KPI ชนิดเวลาจาก config วัดบน log จำลอง, utilization/คิวของแต่ละ pool
+- [x] Sensitivity Analysis: ปรับทีละพารามิเตอร์ ±20% เรียงตามความแกว่งของ cycle time
+- [x] **Definition of Done:** baseline median cycle time 29.5 ชม. เทียบข้อมูลจริง 29.49 ชม. คลาดเคลื่อน 0.04% (เกณฑ์ ≤ 10%) — `test_baseline_matches_data_within_tolerance`
+- [x] API: `POST/GET /processes/{id}/simulations[/{scenario_id}]`, `POST .../simulations/compare`, `GET .../simulations/sensitivity`, `GET .../simulation/model`; ตาราง `simulation_scenarios` + `simulation_results` (migration 0005, RLS แบบ FORCE)
+- [x] Agent: `run_simulation`, `compare_scenarios`, `simulation_sensitivity` — A5 "ถ้าเพิ่มสถานีแพ็ก 2 จุด" ตอบได้แล้ว; Answer Validator บังคับคำว่า "ค่าประมาณ" ในคำตอบที่ใช้ผลจำลอง (R6)
+- [x] หน้าเว็บแท็บ "จำลองสถานการณ์": สร้าง scenario, บันทึก, เลือกหลายอันมาเปรียบเทียบ, ตาราง KPI ± CI + ส่วนต่าง + ป้าย "มีนัยสำคัญ", utilization ของ pool, กราฟ sensitivity, สมมติฐาน
+- [x] Test: ใหม่ core 23 + API 3 + agent 2 — ทั้งหมด 150 ผ่าน, 10 ข้าม (live eval กับ Typhoon ที่ต้องใช้ key); ruff ผ่าน; `grep -rn "ecommerce\|banking" backend/core` ว่าง
+
 ## 🟡 กำลังทำ
 
 - [ ] รันชุดคำถามกับ Typhoon จริง: `UPI_AGENT_LIVE_EVAL=1 TYPHOON_API_KEY=... pytest backend/tests/agent -k live -s` แล้วจด Tool Selection Accuracy (เกณฑ์ ≥ 90%) — ใส่ key ผ่านหน้าเว็บหรือ env ได้ (CI ไม่มี key)
 
 ## ⏭️ งานถัดไป (เรียงตามลำดับ)
 
-1. [ ] Merge PR 6 (Phase 1–3) → แล้ว merge PR Phase 4
-2. [ ] ทดสอบ Agent กับ Typhoon จริง (ดู "กำลังทำ") ปรับ prompt ถ้าเลือก tool ผิด
-3. [ ] Phase 5: Simulation (`run_simulation`, `compare_scenarios`) — ตอนนี้ Agent ตอบว่า "ยังไม่เปิดใช้" สำหรับ A5; `generate_report` (A6) ยังใช้ summary + bottleneck แทน
-4. [ ] (ค้าง) `PUT /processes/{id}/config` สร้างเวอร์ชันใหม่ของ config ให้แก้ KPI/กฎได้จากหน้าเว็บ; ตาราง `resources`
-5. [ ] (ค้าง) ตัวกรองช่วงวันที่ในหน้าเว็บ (API รองรับแล้ว)
+1. [ ] Merge PR 6 (Phase 1–4) → แล้ว merge PR Phase 5
+2. [ ] ทดสอบ Agent กับ Typhoon จริง (ดู "กำลังทำ") ปรับ prompt ถ้าเลือก tool ผิด — รวมคำถาม what-if
+3. [ ] Phase 6: Productization (Docker, CI, โดเมน Banking โดยไม่แก้ `core/`, deploy) — `generate_report` (A6) ยังใช้ summary + bottleneck แทน
+4. [ ] (Phase 5 ต่อยอด ถ้าต้องการ) กะทำงาน/วันทำการของ resource, ข้อมูลจำนวนพนักงานจริงแทนการนับ resource id
+5. [ ] (ค้าง) `PUT /processes/{id}/config` สร้างเวอร์ชันใหม่ของ config ให้แก้ KPI/กฎได้จากหน้าเว็บ; ตาราง `resources`
+6. [ ] (ค้าง) ตัวกรองช่วงวันที่ในหน้าเว็บ (API รองรับแล้ว)
 
 **ที่เรียนรู้จากข้อมูลจำลอง:** GT-E2 และ GT-E5 ใช้ quota ตายตัวต่อกลุ่ม (ไม่ใช่สุ่มทีละเคส) เพราะที่ 200 เคสการสุ่มล้วน ๆ ทำให้ผลกลบกันได้ (เคยได้ CARRIER-B = CARRIER-C = 11.5%) · ยังไม่มีตาราง `resources` จึงเก็บชื่อผู้ทำไว้ใน `events.attributes.resource` · DB user ของ docker-compose เป็น superuser ซึ่งข้าม RLS ได้ — API จึงกรอง `organization_id` ใน query ทุกครั้งด้วย ไม่พึ่ง RLS อย่างเดียว; `scripts/load_events_to_db.py` ไม่ได้ตั้ง `app.current_org_id` จึงใช้ได้เฉพาะกับ superuser (ใช้ API แทนได้แล้ว)
 
@@ -105,6 +117,8 @@
 ## 📝 บันทึกการทำงาน (Log)
 
 ใส่บรรทัดใหม่ไว้ **ด้านบนสุด** · รูปแบบ: `วันที่ — สิ่งที่ทำ — สิ่งที่เรียนรู้/ปัญหา`
+
+- **2026-12-15** — Phase 5: simulation engine, scenario comparison, sensitivity, API + แท็บจำลองสถานการณ์ + tools ของ Agent — ข้อมูลจำลองมีงานเข้าแค่ ~3 เคส/วัน พนักงานแพ็ก/หยิบว่างเกือบตลอด (utilization < 1%) เวลารอที่เห็นจึงไม่ได้มาจากคิว: "เพิ่มคนแพ็ก WH-B 2 คน" เปลี่ยน cycle time 0% ขณะที่ "ลดเวลารอก่อนแพ็ก WH-B ครึ่งหนึ่ง" ลด packing_wait ~22% และ cycle time ~2.6% (มีนัยสำคัญ) — ระบบเตือนเรื่องนี้ในผลเอง; sensitivity ชี้ว่าเวลารอก่อน Out for Delivery แกว่ง cycle time มากสุด (~19%)
 
 - **2026-12-15** — Phase 4: root cause, Agent (Typhoon + LangGraph), Answer Validator, API + แท็บถาม AI — order_value (ตัวเลข) เคยขึ้นอันดับ 1 ของ failed delivery ทั้งที่ p = 0.23 จึงเรียงปัจจัยที่ p < 0.05 ก่อน (CARRIER-C ขึ้นมา); มีเคสส่งไม่สำเร็จแค่ 10 เคส ผลจึงมีคำเตือน; validator ยอมให้เขียนสัดส่วน 0.75 เป็น 75% แต่ไม่ยอมแปลงหน่วยเอง (ชม. → วัน) เพราะถือเป็นการคำนวณ
 

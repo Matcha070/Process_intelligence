@@ -126,6 +126,19 @@
   - **สิทธิ์:** ยังไม่มีระบบผู้ใช้/role (ADR-010) ตอนนี้ใครถือ header ขององค์กรก็ถือเป็น admin ขององค์กรนั้น — เมื่อมี auth จริงต้องจำกัดให้ role admin เท่านั้น
 - **ผลที่ตามมา:** ถ้า secret key ของเซิร์ฟเวอร์หาย/เปลี่ยน key ที่เก็บไว้จะอ่านไม่ได้ (API บอกให้ใส่ใหม่); ช่องนี้ใช้ได้เมื่อเว็บรันอยู่บนเครื่องที่ iPad เปิดถึง (ยังไม่มีการ deploy)
 
+## ADR-017: Simulation แบบ trace-driven ด้วย SimPy 🟡
+
+- **บริบท:** Plan Phase 5 ให้ทำ baseline simulation (SimPy) ที่ cycle time ใกล้ข้อมูลจริง ≤ 10% และเปลี่ยน capacity / เวลา / อัตรางานเข้าได้ โดย core ต้องไม่รู้จักโดเมน (R1)
+- **การตัดสินใจ:**
+  - **Trace-driven / empirical sampling:** แต่ละเคสจำลองหยิบเคสจริงมาหนึ่งเคสแบบสุ่มคืน (bootstrap) แล้วใช้ลำดับขั้นตอน เวลารอก่อนแต่ละขั้น และเวลาทำงานของเคสนั้น (ไม่ fit distribution) — เก็บความสัมพันธ์ เช่น WH-B รอนานกว่า โดยไม่ต้องเขียน model เอง; การมาถึงเล่นซ้ำเวลาจริง (arrival_rate ×f = บีบเวลาเข้า)
+  - **Resource pool:** ขั้นตอนที่มีทั้งเวลาทำงาน (end − start > 0) และ resource id ได้ pool อัตโนมัติ capacity = จำนวน resource ที่เคยทำขั้นนั้น; แยก pool ตาม case attribute ได้ผ่าน config `simulation.resource_pools[].partition_by` (e-commerce: Picking/Packing แยกตาม `warehouse_id`)
+  - **เวลารอที่เห็นในข้อมูล = delay ที่ไม่ได้มาจากคิวของ pool** แล้วคิวของ pool บวกเพิ่ม; การเพิ่มคนจึงลดได้แค่ส่วนคิว — ถ้า utilization ต่ำ ระบบเตือนว่าเพิ่มคนแทบไม่ช่วย
+  - ทำซ้ำ 30 รอบ (ตั้งใน config) รายงาน 95% CI (t-distribution); ทุก scenario ใช้ **common random numbers** (รอบที่ r หยิบเคสชุดเดียวกัน) ส่วนต่างจึงมาจากการเปลี่ยนแปลงล้วน ๆ และมี CI ของส่วนต่าง
+  - KPI ชนิดเวลา (duration_between, activity_duration, waiting_before, sla_compliance) วัดบน log จำลองด้วยนิยามเดิมจาก config
+  - ตาราง `simulation_scenarios` + `simulation_results` (migration 0005, RLS แบบ FORCE); `parameters` และ `result_data` เป็น JSONB แบบเดียวกับ `configuration` (รูปร่างคุมด้วย Pydantic `ScenarioChange` / `AnalysisResult`)
+  - Agent มี `run_simulation`, `compare_scenarios`, `simulation_sensitivity` (อ่านอย่างเดียว ไม่บันทึก); Answer Validator บังคับให้คำตอบที่ใช้ผลจำลองเขียนว่าเป็น "ค่าประมาณ" (R6)
+- **ผลที่ตามมา:** baseline ตรงข้อมูลแทบเสมอ (เพราะเล่นเคสจริงซ้ำ) — เกณฑ์ ≤ 10% จึงเป็นเงื่อนไขขั้นต่ำ ไม่ใช่หลักฐานว่าทำนายสถานการณ์ใหม่ได้แม่น; ไม่มีกะทำงาน/วันหยุด, คิวแบบ FIFO, สัดส่วนเส้นทางไม่เปลี่ยนตาม scenario; สร้างเส้นทางใหม่ที่ไม่เคยเกิดขึ้นไม่ได้
+
 ---
 
 ## ยังไม่ตัดสินใจ (Open Questions)
