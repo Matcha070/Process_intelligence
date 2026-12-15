@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api, ApiError } from "../api";
 import type { AgentAnswer, AgentStatus } from "../types";
 import { CaseList } from "./common";
+import { LlmSettingsCard } from "./LlmSettingsCard";
 
 const EXAMPLES = [
   "ขั้นตอนไหนมีเวลารอนานที่สุด",
@@ -28,6 +29,7 @@ export function AgentChat({ processId }: { processId: string }) {
   const [question, setQuestion] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(true);
 
   async function send(q: string) {
     const text = q.trim();
@@ -48,6 +50,7 @@ export function AgentChat({ processId }: { processId: string }) {
 
   return (
     <div className="stack agent">
+      <LlmSettingsCard onChange={(s) => setReady(s.configured)} />
       <div className="card">
         <form
           className="agent-form"
@@ -63,13 +66,18 @@ export function AgentChat({ processId }: { processId: string }) {
             maxLength={2000}
             aria-label="คำถาม"
           />
-          <button type="submit" disabled={busy || !question.trim()}>
+          <button type="submit" disabled={busy || !ready || !question.trim()}>
             {busy ? "กำลังวิเคราะห์…" : "ถาม"}
           </button>
         </form>
         <div className="agent-examples">
           {EXAMPLES.map((q) => (
-            <button key={q} className="chip" disabled={busy} onClick={() => void send(q)}>
+            <button
+              key={q}
+              className="chip"
+              disabled={busy || !ready}
+              onClick={() => void send(q)}
+            >
               {q}
             </button>
           ))}

@@ -9,6 +9,7 @@ import type {
   FieldMapping,
   ImportJob,
   Kpi,
+  LlmSettings,
   Organization,
   Process,
   Template,
@@ -95,6 +96,17 @@ export const api = {
   anomalies: (pid: string, k = 1.5) =>
     request<AnalysisResult<Anomalies>>(`/processes/${pid}/anomalies?k=${k}`),
   conformance: (pid: string) => request<AnalysisResult<Conformance>>(`/processes/${pid}/conformance`),
+  llmSettings: () => request<LlmSettings>("/settings/llm"),
+  saveLlmSettings: (apiKey: string, model?: string) =>
+    request<LlmSettings>("/settings/llm", {
+      ...json({ api_key: apiKey, model: model || undefined }),
+      method: "PUT",
+    }),
+  deleteLlmSettings: () => request<LlmSettings>("/settings/llm", { method: "DELETE" }),
+  testLlm: () =>
+    request<{ ok: boolean; model: string; message: string }>("/settings/llm/test", {
+      method: "POST",
+    }),
   ask: (pid: string, question: string) =>
     request<AgentAnswer>(`/processes/${pid}/agent/ask`, json({ question })),
   caseDetail: (pid: string, caseId: string) =>

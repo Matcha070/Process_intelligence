@@ -288,3 +288,12 @@ export interface AgentAnswer {
   notes: string[];
   model: string | null;
 }
+
+export interface LlmSettings {
+  provider: string;
+  configured: boolean;
+  source: "organization" | "server" | "none";
+  key_hint: string | null;
+  model: string;
+  updated_at: string | null;
+}

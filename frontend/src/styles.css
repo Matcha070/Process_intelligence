@@ -119,3 +119,6 @@ main { padding: 16px 20px; }
 .chip { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid #cbd5e1; background: #f8fafc; cursor: pointer; }
 .agent-q { font-weight: 600; margin-bottom: 8px; }
 .agent-answer { white-space: pre-wrap; line-height: 1.6; margin: 10px 0; }
+.llm-actions { display: flex; gap: 6px; }
+.llm-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.llm-form input { flex: 1 1 220px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; }

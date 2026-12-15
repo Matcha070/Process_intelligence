@@ -73,11 +73,12 @@
 - [x] Answer Validator (`agents/validator.py`): ตัวเลขในคำตอบต้องมาจาก tool output + ห้ามคำเชิงสาเหตุ
 - [x] API `POST /processes/{id}/agent/ask`, `GET /processes/{id}/agent/runs`; ตาราง `agent_runs` (migration 0003, RLS แบบ FORCE)
 - [x] หน้าเว็บแท็บ "ถาม AI": ตัวอย่างคำถาม, สถานะคำตอบ, เคสหลักฐานคลิกดูไทม์ไลน์ได้, "ตัวเลขมาจากไหน" (tool trace)
+- [x] ใส่ Typhoon key จากหน้าเว็บได้ (การ์ด "ตั้งค่า AI" ในแท็บถาม AI): เก็บแบบเข้ารหัสต่อองค์กร (ตาราง `llm_credentials`, migration 0004), แสดงแค่ 4 ตัวท้าย, มีปุ่มทดสอบการเชื่อมต่อ — [ADR-016](docs/Decisions.md)
 - [x] ชุดคำถาม A1–A10 (`backend/tests/agent/test_questions.yaml`) ผ่านกับ LLM จำลอง; root cause เจอ GT-E2 (CARRIER-C) และ GT-E1 (WH-B) เป็นอันดับ 1
 
 ## 🟡 กำลังทำ
 
-- [ ] รันชุดคำถามกับ Typhoon จริง: `UPI_AGENT_LIVE_EVAL=1 TYPHOON_API_KEY=... pytest backend/tests/agent -k live -s` แล้วจด Tool Selection Accuracy (เกณฑ์ ≥ 90%) — ต้องใช้ key ของ Matcha (CI ไม่มี key)
+- [ ] รันชุดคำถามกับ Typhoon จริง: `UPI_AGENT_LIVE_EVAL=1 TYPHOON_API_KEY=... pytest backend/tests/agent -k live -s` แล้วจด Tool Selection Accuracy (เกณฑ์ ≥ 90%) — ใส่ key ผ่านหน้าเว็บหรือ env ได้ (CI ไม่มี key)
 
 ## ⏭️ งานถัดไป (เรียงตามลำดับ)
 
@@ -96,7 +97,8 @@
 | เลือก LLM provider สำหรับ Agent | Typhoon | ✅ ตัดสินแล้ว 2026-12-15 ([ADR-014](docs/Decisions.md)) |
 | Typhoon API รองรับ function calling ไหม | ใช้ JSON plan แทน (ทำแล้ว) | ไม่บล็อก — ถ้ารองรับค่อยเปลี่ยนเพื่อความแม่นยำ |
 | Frontend framework + Process Map | React (Vite) + React Flow | ✅ ตัดสินแล้ว 2026-12-15 ([ADR-009](docs/Decisions.md)) |
-| Auth จริง | JWT เอง / Supabase Auth / Auth0 | ตอนนี้ใช้โหมด dev (header) — ต้องเลือกก่อน deploy ([ADR-010](docs/Decisions.md)) |
+| Auth จริง | JWT เอง / Supabase Auth / Auth0 | ตอนนี้ใช้โหมด dev (header) — ต้องเลือกก่อน deploy ([ADR-010](docs/Decisions.md)); ช่องใส่ API key ยังไม่จำกัดเฉพาะ admin จนกว่าจะมี auth จริง ([ADR-016](docs/Decisions.md)) |
+| Deploy ให้เปิดจาก iPad ได้ | Render / Fly.io / Railway / VPS | ยังไม่ได้ deploy — ตอนนี้รันได้เฉพาะบนเครื่อง |
 | License PM4Py (AGPL v3) | เปิดซอร์ส / ซื้อ license / ไม่ใช้ PM4Py | ต้องตัดสินก่อนใช้เชิงพาณิชย์ ([ADR-012](docs/Decisions.md)) |
 | ข้อมูลจำลองมีทั้ง start และ end timestamp ไหม | มีทั้งสอง (แนะนำ) / มีแค่ start | แนะนำให้มีทั้งสองเพื่อแยก waiting vs processing time — ดู [ADR-004](docs/Decisions.md) |
 
