@@ -9,6 +9,7 @@ const EXAMPLES = [
   "ปัจจัยอะไรเกี่ยวข้องกับการส่งช้า",
   "เคสไหนผิดกฎบ้าง",
   "On-time rate ของปี 2019",
+  "ถ้าลดเวลารอก่อนแพ็กที่ WH-B ลงครึ่งหนึ่งจะเป็นยังไง",
 ];
 
 const STATUS: Record<AgentStatus, { label: string; cls: string }> = {

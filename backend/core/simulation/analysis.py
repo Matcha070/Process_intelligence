@@ -272,6 +272,7 @@ def compare_scenarios(
             "simulated_cases_per_replication": model.n_cases,
             "is_estimate": True,
             "baseline_validation": validation,
+            "kpis": [{"id": k.id, "name": k.name, "unit": k.unit} for k in kpis],
             "scenarios": rows,
         },
         method="trace-driven discrete-event simulation (SimPy), baseline vs scenarios with "

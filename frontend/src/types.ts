@@ -297,3 +297,97 @@ export interface LlmSettings {
   model: string;
   updated_at: string | null;
 }
+
+/* Phase 5: what-if simulation */
+export type ChangeType = "capacity" | "service_time" | "waiting_time" | "arrival_rate";
+
+export interface ScenarioChange {
+  type: ChangeType;
+  activity?: string | null;
+  segment?: Record<string, string>;
+  capacity_delta?: number | null;
+  factor?: number | null;
+}
+
+export interface ScenarioIn {
+  name: string;
+  changes: ScenarioChange[];
+}
+
+export interface Ci {
+  mean: number | null;
+  ci95_low: number | null;
+  ci95_high: number | null;
+}
+
+export interface Diff {
+  diff: number | null;
+  diff_ci95_low?: number | null;
+  diff_ci95_high?: number | null;
+  pct_change?: number | null;
+  significant?: boolean;
+}
+
+export interface SimPool {
+  activity: string;
+  partition: string;
+  capacity: number;
+  utilization: Ci;
+  mean_queue_hours: Ci;
+}
+
+export interface SimScenarioResult {
+  name: string;
+  changes: string[];
+  metrics: Record<string, Ci>;
+  vs_baseline?: Record<string, Diff>;
+  resource_pools: SimPool[];
+  wait_before_activity: { activity: string; mean_wait_hours: Ci }[];
+}
+
+export interface SimComparison {
+  replications: number;
+  seed: number;
+  simulated_cases_per_replication: number;
+  is_estimate: true;
+  baseline_validation: {
+    actual_median_cycle_hours: number;
+    simulated_median_cycle_hours: number | null;
+    error_pct: number | null;
+    tolerance_pct: number;
+    within_tolerance: boolean;
+  };
+  kpis: { id: string; name: string; unit: string | null }[];
+  scenarios: SimScenarioResult[];
+}
+
+export interface SimSensitivity {
+  metric: string;
+  delta_pct: number;
+  baseline: Ci;
+  replications: number;
+  parameters: {
+    parameter: string;
+    swing: number | null;
+    swing_pct_of_baseline: number | null;
+    [key: string]: unknown;
+  }[];
+}
+
+export interface SimModel {
+  n_cases: number;
+  activities: string[];
+  resource_pools: { activity: string; partition_by: string | null; partition: string; capacity: number }[];
+  segments: Record<string, string[]>;
+  default_replications: number;
+  warnings: string[];
+}
+
+export interface SavedSimulation {
+  scenario_id: string;
+  result_id: string;
+  name: string;
+  changes: ScenarioChange[];
+  created_at: string;
+  result: AnalysisResult<SimComparison>;
+}

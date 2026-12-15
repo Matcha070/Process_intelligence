@@ -122,3 +122,10 @@ main { padding: 16px 20px; }
 .llm-actions { display: flex; gap: 6px; }
 .llm-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .llm-form input { flex: 1 1 220px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; }
+
+/* Phase 5: what-if simulation */
+.estimate-banner { background: #fef3c7; color: #78350f; border: 1px solid #fcd34d; border-radius: 8px; padding: 8px 14px; }
+.sim-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.sim-amount { display: flex; gap: 4px; align-items: center; }
+.sim-amount input { width: 80px; padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 6px; }
+.table-scroll { overflow-x: auto; }

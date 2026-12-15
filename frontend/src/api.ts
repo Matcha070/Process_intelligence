@@ -12,6 +12,11 @@ import type {
   LlmSettings,
   Organization,
   Process,
+  SavedSimulation,
+  ScenarioIn,
+  SimComparison,
+  SimModel,
+  SimSensitivity,
   Template,
   Variants,
 } from "./types";
@@ -109,6 +114,19 @@ export const api = {
     }),
   ask: (pid: string, question: string) =>
     request<AgentAnswer>(`/processes/${pid}/agent/ask`, json({ question })),
+  simModel: (pid: string) => request<SimModel>(`/processes/${pid}/simulation/model`),
+  simulations: (pid: string) => request<SavedSimulation[]>(`/processes/${pid}/simulations`),
+  runSimulation: (pid: string, scenario: ScenarioIn) =>
+    request<SavedSimulation>(`/processes/${pid}/simulations`, json(scenario)),
+  compareScenarios: (pid: string, scenarios: ScenarioIn[]) =>
+    request<AnalysisResult<SimComparison>>(
+      `/processes/${pid}/simulations/compare`,
+      json({ scenarios }),
+    ),
+  sensitivity: (pid: string, deltaPct = 20) =>
+    request<AnalysisResult<SimSensitivity>>(
+      `/processes/${pid}/simulations/sensitivity?delta_pct=${deltaPct}`,
+    ),
   caseDetail: (pid: string, caseId: string) =>
     request<CaseDetail>(`/processes/${pid}/cases/${encodeURIComponent(caseId)}`),
 };

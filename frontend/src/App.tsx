@@ -7,6 +7,7 @@ import { DataQualityCard } from "./components/DataQualityCard";
 import { KpiDashboard } from "./components/KpiDashboard";
 import { ProcessMap } from "./components/ProcessMap";
 import { AnomalyReport, BottleneckReport, ConformanceReport } from "./components/Reports";
+import { Simulation } from "./components/Simulation";
 import { UploadPanel } from "./components/UploadPanel";
 import { VariantsTable } from "./components/VariantsTable";
 import { formatDateTime, formatNumber } from "./lib/format";
@@ -20,6 +21,7 @@ type Tab =
   | "bottlenecks"
   | "anomalies"
   | "conformance"
+  | "simulation"
   | "agent";
 
 const ANALYTICS_TABS: [Tab, string][] = [
@@ -27,6 +29,7 @@ const ANALYTICS_TABS: [Tab, string][] = [
   ["bottlenecks", "คอขวด"],
   ["anomalies", "ความผิดปกติ"],
   ["conformance", "การปฏิบัติตามกฎ"],
+  ["simulation", "จำลองสถานการณ์"],
   ["agent", "ถาม AI"],
 ];
 const ORG_KEY = "upi.orgId";
@@ -262,6 +265,9 @@ export default function App() {
             {dfg && tab === "bottlenecks" && <BottleneckReport {...analyticsProps} />}
             {dfg && tab === "anomalies" && <AnomalyReport {...analyticsProps} />}
             {dfg && tab === "conformance" && <ConformanceReport {...analyticsProps} />}
+            {dfg && tab === "simulation" && (
+              <Simulation processId={process.id} onError={fail} Notes={Notes} />
+            )}
             {dfg && tab === "agent" && <AgentChat processId={process.id} />}
           </CaseContext.Provider>
           {openCase && (
