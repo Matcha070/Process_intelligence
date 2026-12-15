@@ -97,7 +97,7 @@ def detect_anomalies(
                         "threshold": r3(limit),
                         "activity": str(act),
                         "reason": (
-                            f"'{act}' occurs {int(row.n)} times (usually at most {r3(limit)})"
+                            f"'{act}' occurs {int(row.n)} times (usually at most {limit:g})"
                         ),
                     }
                 )

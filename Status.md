@@ -1,8 +1,8 @@
 # Status.md — สถานะโปรเจกต์
 
 > **อัปเดตล่าสุด:** 2026-12-15
-> **Phase ปัจจุบัน:** Phase 2 — ข้อมูลสากลและ Process Mining (โค้ดครบ รอ review/merge)
-> **สถานะรวม:** 🟡 Phase 1 โค้ดครบ (PR 2, 3 รอ merge) · Phase 2 อยู่ใน PR ถัดไป
+> **Phase ปัจจุบัน:** Phase 3 — Analytics และ Detection (โค้ดครบ รอ review/merge)
+> **สถานะรวม:** 🟡 Phase 1+2 อยู่ใน PR 2, 3 (รอ merge) · Phase 3 อยู่ใน PR ถัดไป
 
 ไฟล์นี้ตอบ 3 คำถาม: **ทำอะไรไปแล้ว · กำลังทำอะไร · ต่อไปทำอะไร**
 อัปเดตทุกครั้งที่จบงานหนึ่งชิ้น (ทั้งคนและ AI)
@@ -15,8 +15,8 @@
 |---|---|---|---|
 | 0 | ออกแบบและเอกสาร | 🟢 เสร็จ | ██████████ 100% |
 | 1 | พื้นฐานธุรกิจและข้อมูล | 🟢 เสร็จ (รอ merge) | ██████████ 100% |
-| 2 | ข้อมูลสากลและ Process Mining | 🟡 รอ review | █████████░ 90% |
-| 3 | Analytics และ Detection | ⚪ ยังไม่เริ่ม | ░░░░░░░░░░ 0% |
+| 2 | ข้อมูลสากลและ Process Mining | 🟢 เสร็จ (รอ merge) | ██████████ 100% |
+| 3 | Analytics และ Detection | 🟡 รอ review | █████████░ 90% |
 | 4 | Root Cause และ AI Agent | ⚪ ยังไม่เริ่ม | ░░░░░░░░░░ 0% |
 | 5 | Simulation และ Optimization | ⚪ ยังไม่เริ่ม | ░░░░░░░░░░ 0% |
 | 6 | Productization และ Validation | ⚪ ยังไม่เริ่ม | ░░░░░░░░░░ 0% |
@@ -53,16 +53,28 @@
 - [x] Frontend React (Vite) + React Flow: เลือกองค์กร/กระบวนการ, อัปโหลด + จับคู่คอลัมน์, ผลตรวจคุณภาพ, Process Map (slider กรองความถี่, สลับความถี่/เวลารอ), ตาราง Variant
 - [x] Test: core 32 + API end-to-end 7 (รันเป็น role ที่ไม่ใช่ superuser เพื่อให้ RLS ทำงานจริง) — ทั้งหมด 58 ผ่าน; ทดสอบหน้าเว็บด้วย Playwright กับข้อมูลจำลอง 200 เคส
 
+**Phase 3**
+- [x] Config แบบมี type: KPI 8 ชนิด, business rule 5 ชนิด, reference model (`core/config/analytics_config.py`) — validate ว่าอ้างถึง activity ที่มีจริง
+- [x] Cycle / Processing / Waiting time ต่อเคส (`core/analytics/timing.py`) ตรงกับตัวอย่างใน Glossary (540 = 55 + 485 นาที)
+- [x] KPI Engine แบบ declarative (`core/analytics/kpi.py`): ค่ารวม + สถานะเทียบเป้า + แยกตาม segment + แนวโน้มรายวัน/สัปดาห์ (ตาม timezone ของ config)
+- [x] Bottleneck Detection (`core/analytics/bottleneck.py`): transition ที่รอ median นานสุด + threshold + เวลารอก่อนแต่ละ activity + segment hotspots
+- [x] Anomaly Detection (`core/anomaly_detection/`): IQR บน cycle time + activity ซ้ำผิดปกติ พร้อมระดับความรุนแรงและเหตุผล
+- [x] Conformance (`core/conformance/`): must_precede, must_not_cooccur, max_occurrences, segregation_of_duties, max_duration + เทียบ happy path
+- [x] API: `GET /processes/{id}/kpis[/{kpi_id}]`, `/bottlenecks`, `/anomalies`, `/conformance`, `/cases/{case_id}` (กรองช่วงวันที่เริ่มเคสด้วย `start`/`end`; ทุก query กรอง `organization_id`)
+- [x] หน้าเว็บ: KPI Dashboard (การ์ด + แนวโน้ม + เปรียบเทียบตาม segment), รายงานคอขวด, ความผิดปกติ, การปฏิบัติตามกฎ; คลิกเลขเคสเพื่อดูไทม์ไลน์ (หลักฐาน)
+- [x] **Definition of Done:** พบปัญหาที่ฝังไว้ครบ GT-E1..E6 (`test_ground_truth_phase3.py`): WH-B รอก่อนแพ็ก 208.7 นาที (hotspot อันดับ 1), CARRIER-C ส่งไม่สำเร็จ 12.5% vs ~2.6%, pay_before_ship เจอ 2/2 เคส, cycle time ยาวผิดปกติ recall 100%, re-pick สูงสุดใน fragile, สัปดาห์ 11.11 เวลารอก่อนแพ็ก 167.9 นาที + เคส 3 เท่า
+- [x] Test: ทั้งหมด 91 ผ่าน (core + API end-to-end บน PostgreSQL 16)
+
 ## 🟡 กำลังทำ
 
 - (ยังไม่มี)
 
 ## ⏭️ งานถัดไป (เรียงตามลำดับ)
 
-1. [ ] Review + merge PR 2 → PR 3 → PR Phase 2 (retarget ไป `main` ตามลำดับ)
-2. [ ] Phase 3: KPI Engine จาก config แบบ declarative (เริ่มจาก `duration_between`, `case_rate_with_activity`)
-3. [ ] Phase 3: Bottleneck (ต่อยอด wait time ของ DFG) และ conformance กับ `business_rules`
-4. [ ] (ค้างจาก Phase 2) `PUT /processes/{id}/config` สร้างเวอร์ชันใหม่ของ config; ตาราง `resources`
+1. [ ] Review + merge PR 2 → PR 3 → PR Phase 3 (retarget ไป `main` ตามลำดับ)
+2. [ ] Phase 4: เลือก LLM provider ก่อนเริ่ม Agent; Root Cause (จัดอันดับปัจจัยด้วยสถิติ ต่อยอด segment hotspots)
+3. [ ] (ค้าง) `PUT /processes/{id}/config` สร้างเวอร์ชันใหม่ของ config ให้แก้ KPI/กฎได้จากหน้าเว็บ; ตาราง `resources`
+4. [ ] (ค้าง) ตัวกรองช่วงวันที่ในหน้าเว็บ (API รองรับแล้ว)
 
 **ที่เรียนรู้จากข้อมูลจำลอง:** GT-E2 และ GT-E5 ใช้ quota ตายตัวต่อกลุ่ม (ไม่ใช่สุ่มทีละเคส) เพราะที่ 200 เคสการสุ่มล้วน ๆ ทำให้ผลกลบกันได้ (เคยได้ CARRIER-B = CARRIER-C = 11.5%) · ยังไม่มีตาราง `resources` จึงเก็บชื่อผู้ทำไว้ใน `events.attributes.resource` · DB user ของ docker-compose เป็น superuser ซึ่งข้าม RLS ได้ — API จึงกรอง `organization_id` ใน query ทุกครั้งด้วย ไม่พึ่ง RLS อย่างเดียว; `scripts/load_events_to_db.py` ไม่ได้ตั้ง `app.current_org_id` จึงใช้ได้เฉพาะกับ superuser (ใช้ API แทนได้แล้ว)
 
@@ -79,6 +91,8 @@
 ## 📝 บันทึกการทำงาน (Log)
 
 ใส่บรรทัดใหม่ไว้ **ด้านบนสุด** · รูปแบบ: `วันที่ — สิ่งที่ทำ — สิ่งที่เรียนรู้/ปัญหา`
+
+- **2026-12-15** — Phase 3: KPI engine, bottleneck, anomaly, conformance + dashboard — ช่วงที่รอนานสุดโดยรวมคือฝั่งขนส่ง (รอ Out for Delivery ~14 ชม.) จึงต้องมี segment hotspot ถึงจะเห็น WH-B (ดู ADR-013); IQR ธง 21 เคส ครอบคลุม 7 เคสที่ > 5 เท่า median ครบ; `pydantic` ต้องใช้ alias `from` (`from_` ในโค้ด) และ `serialize_by_alias` เพื่อให้ config ที่เก็บใน DB ยังอ่านกลับได้
 
 - **2026-12-15** — Phase 2: import pipeline, DQ-01..08, DFG/variants/Inductive Miner, API และหน้าเว็บ Process Map — ข้อมูลจำลองนำเข้า 1,820 แถวครบ, map ชื่อดิบ 100%, 14 variant (variant หลัก 75%); เวลารอใช้ start(ถัดไป) − end(ก่อนหน้า) และนับค่าติดลบเป็น 0; self-loop (เช่น Picking ซ้ำ) แสดงเป็นตัวเลข ↻ บน node แทนเส้น
 

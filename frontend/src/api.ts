@@ -1,8 +1,13 @@
 import type {
   AnalysisResult,
+  Anomalies,
+  Bottlenecks,
+  CaseDetail,
+  Conformance,
   Dfg,
   FieldMapping,
   ImportJob,
+  Kpi,
   Organization,
   Process,
   Template,
@@ -78,4 +83,17 @@ export const api = {
   map: (pid: string) => request<AnalysisResult<Dfg>>(`/processes/${pid}/map`),
   variants: (pid: string, topN = 20) =>
     request<AnalysisResult<Variants>>(`/processes/${pid}/variants?top_n=${topN}`),
+  kpis: (pid: string, groupBy?: string) =>
+    request<AnalysisResult<Kpi>[]>(
+      `/processes/${pid}/kpis?trend=week${groupBy ? `&group_by=${encodeURIComponent(groupBy)}` : ""}`,
+    ),
+  bottlenecks: (pid: string, segmentBy?: string) =>
+    request<AnalysisResult<Bottlenecks>>(
+      `/processes/${pid}/bottlenecks?top_n=8${segmentBy ? `&segment_by=${encodeURIComponent(segmentBy)}` : ""}`,
+    ),
+  anomalies: (pid: string, k = 1.5) =>
+    request<AnalysisResult<Anomalies>>(`/processes/${pid}/anomalies?k=${k}`),
+  conformance: (pid: string) => request<AnalysisResult<Conformance>>(`/processes/${pid}/conformance`),
+  caseDetail: (pid: string, caseId: string) =>
+    request<CaseDetail>(`/processes/${pid}/cases/${encodeURIComponent(caseId)}`),
 };

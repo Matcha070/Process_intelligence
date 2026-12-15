@@ -1,13 +1,24 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, ApiError, setOrg } from "./api";
+import { CaseDrawer } from "./components/CaseDrawer";
+import { CaseContext } from "./components/common";
 import { DataQualityCard } from "./components/DataQualityCard";
+import { KpiDashboard } from "./components/KpiDashboard";
 import { ProcessMap } from "./components/ProcessMap";
+import { AnomalyReport, BottleneckReport, ConformanceReport } from "./components/Reports";
 import { UploadPanel } from "./components/UploadPanel";
 import { VariantsTable } from "./components/VariantsTable";
 import { formatDateTime, formatNumber } from "./lib/format";
 import type { AnalysisResult, Dfg, ImportJob, Organization, Process, Template, Variants } from "./types";
 
-type Tab = "import" | "map" | "variants";
+type Tab = "import" | "map" | "variants" | "kpis" | "bottlenecks" | "anomalies" | "conformance";
+
+const ANALYTICS_TABS: [Tab, string][] = [
+  ["kpis", "KPI Dashboard"],
+  ["bottlenecks", "คอขวด"],
+  ["anomalies", "ความผิดปกติ"],
+  ["conformance", "การปฏิบัติตามกฎ"],
+];
 const ORG_KEY = "upi.orgId";
 
 export default function App() {
@@ -22,8 +33,12 @@ export default function App() {
   const [dfg, setDfg] = useState<AnalysisResult<Dfg> | null>(null);
   const [variants, setVariants] = useState<AnalysisResult<Variants> | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [openCase, setOpenCase] = useState<string | null>(null);
 
-  const fail = (e: unknown) => setError(e instanceof ApiError ? e.message : String(e));
+  const fail = useCallback(
+    (e: unknown) => setError(e instanceof ApiError ? e.message : String(e)),
+    [],
+  );
 
   useEffect(() => {
     api.organizations().then(setOrgs).catch(fail);
@@ -63,13 +78,21 @@ export default function App() {
     setProcess(null);
     setDfg(null);
     setVariants(null);
+    setOpenCase(null);
     if (processId) loadProcess(processId).catch(fail);
-  }, [processId, loadProcess]);
+  }, [processId, loadProcess, fail]);
 
   const labels = useMemo(
     () => Object.fromEntries((process?.activities ?? []).map((a) => [a.name, a.label])),
     [process],
   );
+
+  const analyticsProps = {
+    processId: process?.id ?? "",
+    attributes: process?.case_attributes ?? [],
+    onError: fail,
+    Notes,
+  };
 
   async function newOrg() {
     const name = prompt("ชื่อองค์กร (สำหรับทดลองในเครื่อง)", "Demo Org");
@@ -175,6 +198,16 @@ export default function App() {
             >
               Variants
             </button>
+            {ANALYTICS_TABS.map(([id, label]) => (
+              <button
+                key={id}
+                className={tab === id ? "active" : ""}
+                disabled={!dfg}
+                onClick={() => setTab(id)}
+              >
+                {label}
+              </button>
+            ))}
           </nav>
 
           {tab === "import" && (
@@ -213,6 +246,15 @@ export default function App() {
               <VariantsTable result={variants} />
               <Notes result={variants} />
             </>
+          )}
+          <CaseContext.Provider value={setOpenCase}>
+            {dfg && tab === "kpis" && <KpiDashboard {...analyticsProps} />}
+            {dfg && tab === "bottlenecks" && <BottleneckReport {...analyticsProps} />}
+            {dfg && tab === "anomalies" && <AnomalyReport {...analyticsProps} />}
+            {dfg && tab === "conformance" && <ConformanceReport {...analyticsProps} />}
+          </CaseContext.Provider>
+          {openCase && (
+            <CaseDrawer processId={process.id} caseId={openCase} onClose={() => setOpenCase(null)} />
           )}
         </main>
       )}
