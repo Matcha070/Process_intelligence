@@ -1,0 +1,77 @@
+# Banking Loan Approval domain config (second domain, Phase 6)
+# Source of truth: docs/DomainConfig.md section 5 (keep the two in sync).
+# Proof of rule R1: this file plus SIMULATED data is everything the banking domain
+# needs. Nothing under backend/core/ was changed to add it.
+
+domain: banking
+process:
+  name: Loan Approval
+  description: ตั้งแต่ยื่นคำขอสินเชื่อจนเบิกจ่าย
+  case_label: คำขอสินเชื่อ
+  source_timezone: Asia/Bangkok
+
+field_mapping:
+  case_id: application_no
+  activity: step
+  timestamp: started_at
+  event_end_time: finished_at
+  resource_id: officer_id
+
+activities:
+  - { name: Application Submitted, aliases: [submitted],  label_th: ส่งคำขอสินเชื่อ }
+  - { name: Document Verification, aliases: [doc_check],  label_th: ตรวจสอบเอกสาร }
+  - { name: Credit Assessment,     aliases: [scoring],    label_th: ประเมินเครดิต }
+  - { name: Manual Review,         aliases: [manual],     label_th: ตรวจสอบโดยเจ้าหน้าที่ }
+  - { name: Approval Decision,     aliases: [decision],   label_th: ตัดสินใจอนุมัติ }
+  - { name: Rejected,              aliases: [declined],   label_th: ปฏิเสธ }
+  - { name: Contract Preparation,  aliases: [contract],   label_th: จัดเตรียมสัญญา }
+  - { name: Contract Signed,       aliases: [signed],     label_th: ลงนามสัญญา }
+  - { name: Loan Disbursed,        aliases: [disbursed],  label_th: เบิกจ่ายสินเชื่อ }
+
+start_activities: [Application Submitted]
+end_activities: [Loan Disbursed, Rejected]
+
+case_attributes:
+  - { name: loan_amount,  type: number }
+  - { name: loan_product, type: category }
+  - { name: branch,       type: category }
+  - { name: channel,      type: category }
+
+kpis:
+  - { id: processing_time, name: Application Processing Time, type: duration_between,
+      from: Application Submitted, to: Loan Disbursed, aggregate: median, unit: days,
+      direction: lower_is_better }
+  - { id: approval_sla, name: SLA Compliance, type: sla_compliance,
+      from: Application Submitted, to: Approval Decision, max_duration: 5d, unit: percent,
+      target: 90, direction: higher_is_better }
+  - { id: rejection_rate, name: Rejection Rate, type: case_rate_with_activity,
+      activity: Rejected, unit: percent }
+  - { id: manual_review_rate, name: Manual Review Rate, type: case_rate_with_activity,
+      activity: Manual Review, unit: percent }
+  - { id: manual_review_time, name: Manual Review Time, type: activity_duration,
+      activity: Manual Review, aggregate: median, unit: hours, direction: lower_is_better }
+  - { id: rework_rate, name: Rework Rate, type: rework_rate,
+      activities: [Document Verification], unit: percent, direction: lower_is_better }
+
+business_rules:
+  - { id: assess_before_decide, name: ต้องประเมินเครดิตก่อนตัดสินใจ, type: must_precede,
+      first: Credit Assessment, then: Approval Decision, severity: high }
+  - { id: sign_before_disburse, name: ต้องลงนามก่อนเบิกจ่าย, type: must_precede,
+      first: Contract Signed, then: Loan Disbursed, severity: high }
+  - { id: four_eyes, name: ผู้ประเมินกับผู้อนุมัติต้องเป็นคนละคน, type: segregation_of_duties,
+      activities: [Credit Assessment, Approval Decision], severity: high }
+
+reference_model:
+  type: sequence
+  happy_path: [Application Submitted, Document Verification, Credit Assessment,
+               Approval Decision, Contract Preparation, Contract Signed, Loan Disbursed]
+
+glossary:
+  four-eyes: หลักสี่ตา ผู้ประเมินกับผู้อนุมัติต้องเป็นคนละคน
+  SLA: ตัดสินใจอนุมัติภายใน 5 วันหลังยื่นคำขอ
+
+# Underwriters do Manual Review for one branch only, so each branch is its own
+# resource pool in the what-if simulation (ADR-017).
+simulation:
+  resource_pools:
+    - { activity: Manual Review, partition_by: branch }

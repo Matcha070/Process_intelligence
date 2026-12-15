@@ -292,6 +292,10 @@ reference_model:
                Approval Decision, Contract Preparation, Contract Signed, Loan Disbursed]
 ```
 
+ไฟล์จริง: `backend/domain_config/banking/loan_approval.yaml` (เพิ่ม `direction` ให้ KPI เวลา/อัตรา, `glossary`
+และ `simulation.resource_pools` ให้ Manual Review แยก pool ตามสาขา) · ข้อมูลจำลอง: `datasets/banking/` ·
+เพิ่มโดเมนนี้โดย `git diff backend/core` ว่าง (Phase 6)
+
 ---
 
 ## 6. ขั้นตอนเพิ่มโดเมนใหม่ (Checklist)

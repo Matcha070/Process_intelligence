@@ -1,21 +1,53 @@
+# docker compose up -d        -> PostgreSQL only (local development, see CLAUDE.md)
+# docker compose --profile app up -d --build
+#                             -> PostgreSQL + the whole app at http://localhost:8000
+#                                with the SIMULATED demo data loaded (docs/Deploy.md)
 services:
   db:
     image: postgres:16
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-upi}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-upi_dev_password}
       POSTGRES_DB: ${POSTGRES_DB:-upi}
+      UPI_APP_DB_PASSWORD: ${UPI_APP_DB_PASSWORD:-upi_app_dev_password}
       TZ: UTC
       PGTZ: UTC
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./docker/db-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-upi} -d $${POSTGRES_DB:-upi}"]
       interval: 5s
       timeout: 5s
       retries: 10
 
+  app:
+    profiles: [app]
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # Migrations run as the owner; the app runs as upi_app (not a superuser) so
+      # row-level security applies (ADR-018).
+      MIGRATION_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-upi}:${POSTGRES_PASSWORD:-upi_dev_password}@db:5432/${POSTGRES_DB:-upi}
+      DATABASE_URL: postgresql+psycopg://upi_app:${UPI_APP_DB_PASSWORD:-upi_app_dev_password}@db:5432/${POSTGRES_DB:-upi}
+      UPI_SEED_DEMO: ${UPI_SEED_DEMO:-1}
+      # No login on this machine-only port unless you set a password (ADR-018).
+      UPI_BASIC_AUTH_USER: ${UPI_BASIC_AUTH_USER:-}
+      UPI_BASIC_AUTH_PASSWORD: ${UPI_BASIC_AUTH_PASSWORD:-}
+      UPI_ALLOW_NO_LOGIN: ${UPI_ALLOW_NO_LOGIN:-1}
+      TYPHOON_API_KEY: ${TYPHOON_API_KEY:-}
+      UPI_SECRET_KEY: ${UPI_SECRET_KEY:-}
+    ports:
+      - "127.0.0.1:${UPI_PORT:-8000}:8000"
+    volumes:
+      - appdata:/data
+
 volumes:
   pgdata:
+  appdata:
