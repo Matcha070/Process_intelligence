@@ -230,5 +230,36 @@ class ImportJob(Base):
     )
 
 
+class AgentRun(Base):
+    """One question to the AI agent: input, tool trace, answer (docs/AgentDesign.md 8).
+
+    ``tool_trace`` is JSONB like ``attributes``/``configuration``: a list of
+    {tool, args, method, n_cases, warnings, duration_ms, error} whose shape
+    follows the tool catalog (ADR-014).
+    """
+
+    __tablename__ = "agent_runs"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    organization_id: Mapped[uuid.UUID] = _org_fk()
+    process_id: Mapped[uuid.UUID] = _process_fk()
+    user_id: Mapped[str | None] = mapped_column(String(255))
+    input: Mapped[str] = mapped_column(Text, nullable=False)
+    output: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    tool_trace: Mapped[list[Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
+    model: Mapped[str | None] = mapped_column(String(128))
+    created_at: Mapped[datetime] = _created_at()
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('success', 'abstained', 'refused', 'error')", name="status_valid"
+        ),
+        Index("ix_agent_runs_org_process_created", "organization_id", "process_id", "created_at"),
+    )
+
+
 # Tables that carry organization_id and get row-level security (tenant isolation).
-TENANT_TABLES = ("processes", "cases", "events", "import_jobs")
+TENANT_TABLES = ("processes", "cases", "events", "import_jobs", "agent_runs")
