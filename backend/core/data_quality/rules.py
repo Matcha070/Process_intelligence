@@ -150,7 +150,8 @@ def prepare_event_log(
 
     # DQ-06 activity normalization
     df[el.ACTIVITY] = normalizer.normalize(df[el.ACTIVITY_RAW])
-    unmapped = df[el.ACTIVITY].str.startswith(UNMAPPED_PREFIX)
+    # astype: when every row was rejected above, the empty column is not str dtype
+    unmapped = df[el.ACTIVITY].astype("string").str.startswith(UNMAPPED_PREFIX).fillna(False)
     record("DQ-06", unmapped, df)
     unmapped_names = df.loc[unmapped, el.ACTIVITY_RAW].value_counts().to_dict()
 
