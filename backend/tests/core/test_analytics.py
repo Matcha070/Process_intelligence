@@ -64,7 +64,7 @@ def test_case_table_without_end_times() -> None:
     t = case_table(LOG.drop(columns=[el.END_TIME]))
     assert t["processing_hours"].isna().all()
     # Without end times, waits are start-to-start: case 1 = 9 h in total.
-    assert t.loc["1", "waiting_hours"] == 9.0
+    assert t.loc["1", "waiting_hours"] == pytest.approx(9.0)  # a sum of float hours
 
 
 def test_duration_between_excludes_incomplete_by_default() -> None:
