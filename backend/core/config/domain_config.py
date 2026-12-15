@@ -1,8 +1,8 @@
 """Pydantic schema for a domain config YAML (see docs/DomainConfig.md).
 
 The schema is generic: it knows the *shape* of a config, never the content of a
-specific domain (rule R1). Sections that later phases will use (kpis,
-business_rules, reference_model, glossary) are kept as plain data for now.
+specific domain (rule R1). KPIs, business rules and the reference model are
+typed (core.config.analytics_config) and must refer to declared activities.
 """
 
 from __future__ import annotations
@@ -13,6 +13,13 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from core.config.analytics_config import (
+    BusinessRule,
+    KpiDefinition,
+    ReferenceModel,
+    referenced_activities,
+)
 
 
 class ProcessInfo(BaseModel):
@@ -76,9 +83,9 @@ class DomainConfig(BaseModel):
     start_activities: list[str] = Field(default_factory=list)
     end_activities: list[str] = Field(default_factory=list)
     case_attributes: list[CaseAttribute] = Field(default_factory=list)
-    kpis: list[dict[str, Any]] = Field(default_factory=list)
-    business_rules: list[dict[str, Any]] = Field(default_factory=list)
-    reference_model: dict[str, Any] | None = None
+    kpis: list[KpiDefinition] = Field(default_factory=list)
+    business_rules: list[BusinessRule] = Field(default_factory=list)
+    reference_model: ReferenceModel | None = None
     glossary: dict[str, str] = Field(default_factory=dict)
 
     @model_validator(mode="after")
@@ -91,6 +98,19 @@ class DomainConfig(BaseModel):
             unknown = [a for a in getattr(self, field) if a not in known]
             if unknown:
                 raise ValueError(f"{field} refers to unknown activities: {unknown}")
+        sections = {"kpis": self.kpis, "business_rules": self.business_rules}
+        for section, items in sections.items():
+            ids = [item.id for item in items]
+            if len(set(ids)) != len(ids):
+                raise ValueError(f"{section} ids must be unique")
+            for item in items:
+                unknown = [a for a in referenced_activities(item) if a not in known]
+                if unknown:
+                    raise ValueError(f"{section}.{item.id} refers to unknown activities: {unknown}")
+        if self.reference_model:
+            unknown = [a for a in self.reference_model.happy_path if a not in known]
+            if unknown:
+                raise ValueError(f"reference_model refers to unknown activities: {unknown}")
         return self
 
     def alias_map(self) -> dict[str, str]:
