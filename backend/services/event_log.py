@@ -40,3 +40,19 @@ def load_event_log(
     df[el.END_TIME] = pd.to_datetime(df[el.END_TIME], utc=True)
     df[el.SOURCE_ROW] = range(len(df))
     return df
+
+
+def load_case_attributes(
+    session: Session, organization_id: uuid.UUID, process_id: uuid.UUID
+) -> pd.DataFrame:
+    """Case attributes (from ``cases.attributes``) indexed by external case id."""
+    rows = session.execute(
+        select(db.Case.external_case_id, db.Case.attributes).where(
+            db.Case.organization_id == organization_id, db.Case.process_id == process_id
+        )
+    ).all()
+    frame = pd.DataFrame.from_records(
+        [attrs or {} for _, attrs in rows], index=[cid for cid, _ in rows]
+    )
+    frame.index.name = el.CASE_ID
+    return frame
