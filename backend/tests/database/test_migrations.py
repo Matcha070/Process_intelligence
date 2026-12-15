@@ -42,20 +42,14 @@ def engine(monkeypatch: pytest.MonkeyPatch) -> Iterator[Engine]:
 
 
 def _seed(conn) -> dict[str, uuid.UUID]:
-    org = conn.execute(
-        text("INSERT INTO organizations (name) VALUES ('Org A') RETURNING id")
-    )
+    org = conn.execute(text("INSERT INTO organizations (name) VALUES ('Org A') RETURNING id"))
     org_id = org.scalar_one()
     proc_id = conn.execute(
-        text(
-            "INSERT INTO processes (organization_id, name) VALUES (:o, 'P') RETURNING id"
-        ),
+        text("INSERT INTO processes (organization_id, name) VALUES (:o, 'P') RETURNING id"),
         {"o": org_id},
     ).scalar_one()
     act_id = conn.execute(
-        text(
-            "INSERT INTO activities (process_id, normalized_name) VALUES (:p, 'A') RETURNING id"
-        ),
+        text("INSERT INTO activities (process_id, normalized_name) VALUES (:p, 'A') RETURNING id"),
         {"p": proc_id},
     ).scalar_one()
     case_id = conn.execute(
@@ -68,9 +62,7 @@ def _seed(conn) -> dict[str, uuid.UUID]:
     return {"org": org_id, "proc": proc_id, "act": act_id, "case": case_id}
 
 
-def _insert_event(
-    conn, ids: dict[str, uuid.UUID], ts: str, end: str | None = None, **extra
-):
+def _insert_event(conn, ids: dict[str, uuid.UUID], ts: str, end: str | None = None, **extra):
     conn.execute(
         text(
             "INSERT INTO events (organization_id, process_id, case_id, activity_id, "
@@ -90,7 +82,7 @@ def _insert_event(
 
 def test_upgrade_creates_core_tables_and_indexes(engine: Engine) -> None:
     insp = inspect(engine)
-    assert CORE_TABLES <= set(insp.get_table_names())
+    assert set(insp.get_table_names()) >= CORE_TABLES
     index_names = {ix["name"] for ix in insp.get_indexes("events")}
     assert {
         "ix_events_org_process_case_timestamp",
@@ -103,9 +95,7 @@ def test_upgrade_creates_core_tables_and_indexes(engine: Engine) -> None:
 def test_valid_event_round_trips_as_utc(engine: Engine) -> None:
     with engine.begin() as conn:
         ids = _seed(conn)
-        _insert_event(
-            conn, ids, "2026-12-10T17:30:00+07:00", "2026-12-10T18:00:00+07:00"
-        )
+        _insert_event(conn, ids, "2026-12-10T17:30:00+07:00", "2026-12-10T18:00:00+07:00")
         conn.execute(text("SET LOCAL TIME ZONE 'UTC'"))
         ts = conn.execute(text("SELECT timestamp FROM events")).scalar_one()
     assert ts.isoformat() == "2026-12-10T10:30:00+00:00"
@@ -151,9 +141,7 @@ def test_row_level_security_isolates_tenants(engine: Engine) -> None:
         _insert_event(conn, ids, "2026-12-10T10:00:00Z")
         conn.execute(text(f"DROP ROLE IF EXISTS {role}"))
         conn.execute(text(f"CREATE ROLE {role} NOLOGIN"))
-        conn.execute(
-            text(f"GRANT SELECT, INSERT ON processes, cases, events TO {role}")
-        )
+        conn.execute(text(f"GRANT SELECT, INSERT ON processes, cases, events TO {role}"))
     try:
         with engine.begin() as conn:
             conn.execute(text(f"SET LOCAL ROLE {role}"))
@@ -169,8 +157,6 @@ def test_row_level_security_isolates_tenants(engine: Engine) -> None:
             conn.execute(text(f"DROP ROLE {role}"))
 
 
-def test_downgrade_removes_core_tables(
-    engine: Engine, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_downgrade_removes_core_tables(engine: Engine, monkeypatch: pytest.MonkeyPatch) -> None:
     command.downgrade(_alembic_config(monkeypatch), "base")
     assert not CORE_TABLES & set(inspect(engine).get_table_names())

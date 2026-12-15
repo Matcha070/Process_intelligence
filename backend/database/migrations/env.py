@@ -4,8 +4,9 @@ import os
 from logging.config import fileConfig
 
 from alembic import context
-from database.models import Base
 from sqlalchemy import engine_from_config, pool
+
+from database.models import Base
 
 config = context.config
 
@@ -14,9 +15,7 @@ if config.config_file_name is not None:
 
 url = os.environ.get("DATABASE_URL") or config.get_main_option("sqlalchemy.url")
 if not url:
-    raise RuntimeError(
-        "Set DATABASE_URL, e.g. postgresql+psycopg://upi:upi@localhost:5432/upi"
-    )
+    raise RuntimeError("Set DATABASE_URL, e.g. postgresql+psycopg://upi:upi@localhost:5432/upi")
 config.set_main_option("sqlalchemy.url", url)
 
 target_metadata = Base.metadata

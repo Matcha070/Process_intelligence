@@ -47,9 +47,7 @@ def _uuid_pk() -> Mapped[uuid.UUID]:
 
 
 def _created_at() -> Mapped[datetime]:
-    return mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=func.now()
-    )
+    return mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
 
 def _org_fk() -> Mapped[uuid.UUID]:
@@ -84,15 +82,11 @@ class Process(Base):
     domain_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
-    status: Mapped[str] = mapped_column(
-        String(32), nullable=False, server_default="active"
-    )
+    status: Mapped[str] = mapped_column(String(32), nullable=False, server_default="active")
     created_at: Mapped[datetime] = _created_at()
 
     __table_args__ = (
-        UniqueConstraint(
-            "organization_id", "name", name="uq_processes_organization_id_name"
-        ),
+        UniqueConstraint("organization_id", "name", name="uq_processes_organization_id_name"),
     )
 
 
