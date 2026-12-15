@@ -95,15 +95,19 @@ universal-process-intelligence/
 └── docker-compose.yml
 ```
 
-## วิธีติดตั้ง (จะเติมเมื่อมีโค้ด)
+## วิธีติดตั้ง
+
+ต้องมี Docker เท่านั้น — คำสั่งเดียวได้ทั้งเว็บ, API, ฐานข้อมูล และข้อมูลตัวอย่าง (จำลอง) 2 โดเมน
 
 ```bash
-# ตัวอย่างที่วางแผนไว้ — ยังใช้ไม่ได้จนกว่าจะจบ Phase 1
-git clone <repo-url>
-cd universal-process-intelligence
-cp .env.example .env
-docker compose up -d
+git clone https://github.com/Matcha070/Process_intelligence.git
+cd Process_intelligence
+docker compose --profile app up -d --build
+# เปิด http://localhost:8000 → องค์กร "Demo (ข้อมูลจำลอง)" มี Order-to-Delivery และ Loan Approval
 ```
+
+ขึ้นเซิร์ฟเวอร์ให้เปิดจาก iPad / ที่อื่นได้: ดู [docs/Deploy.md](docs/Deploy.md) (ต้องตั้งรหัสผ่านก่อน เพราะยังไม่มีระบบ login จริง)
+พัฒนาแบบแก้โค้ดสด ๆ: ดูคำสั่งใน [CLAUDE.md](CLAUDE.md) หัวข้อ 5
 
 ## ข้อจำกัดที่ต้องรู้
 
@@ -111,6 +115,8 @@ docker compose up -d
 - ผล Simulation คือ **ค่าประมาณภายใต้สมมติฐาน** ไม่ใช่คำรับประกัน
 - Root Cause Analysis รายงาน **ความสัมพันธ์ (correlation)** ไม่ใช่ **สาเหตุ (causation)**
 - ระบบไม่ตัดสินใจหรือเปลี่ยนการทำงานจริงเอง — ต้องมีคนอนุมัติเสมอ
+- **ยังไม่มีระบบ login จริง** (เลือกองค์กรจาก header) — ตัวที่ขึ้นเซิร์ฟเวอร์ต้องอยู่หลังรหัสผ่านรวม (HTTP Basic) ตาม [ADR-018](docs/Decisions.md)
+- PM4Py เป็น AGPL v3 — ถ้าเปิดให้คนอื่นใช้ผ่านเว็บต้องเปิดซอร์สด้วย (repo นี้เปิดอยู่แล้ว) หรือเลิกใช้ PM4Py ([ADR-012](docs/Decisions.md))
 
 ## ที่มาของเอกสาร
 

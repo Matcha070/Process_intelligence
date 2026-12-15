@@ -75,6 +75,8 @@ pytest backend/tests/core -q      # รันเฉพาะแกน
 ruff check backend && ruff format backend
 alembic upgrade head              # อัปเดต schema
 python scripts/generate_ecommerce_data.py --cases 200   # สร้างข้อมูลจำลองชุดเล็ก
+python scripts/generate_banking_data.py --cases 200     # ข้อมูลจำลองโดเมนที่ 2 (Loan Approval)
+docker compose --profile app up -d --build              # ทั้งระบบใน container ที่ :8000 พร้อมข้อมูลตัวอย่าง (docs/Deploy.md)
 ```
 
 ## 6. วิธีทำงาน
