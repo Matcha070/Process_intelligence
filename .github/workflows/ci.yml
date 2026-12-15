@@ -31,7 +31,6 @@ jobs:
       # Migration and API tests run against this throwaway DB. The API tests
       # switch to a non-superuser role themselves so row-level security applies.
       TEST_DATABASE_URL: postgresql+psycopg://upi:upi_ci_password@localhost:5432/upi_test
-      UPI_SECRET_KEY_FILE: ${{ runner.temp }}/upi-secret.key
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

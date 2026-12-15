@@ -5,6 +5,7 @@
 services:
   db:
     image: postgres:16
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-upi}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-upi_dev_password}
@@ -26,6 +27,7 @@ services:
   app:
     profiles: [app]
     build: .
+    restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy

@@ -104,7 +104,7 @@
 ## ⏭️ งานถัดไป (เรียงตามลำดับ)
 
 1. [ ] Merge PR Phase 6 (ส่วนแรก)
-2. [ ] Deploy ให้เปิดจาก iPad: รอ Matcha เลือก host (Render / เครื่องตัวเอง + Tailscale / อื่น ๆ) — ทำตาม [Deploy.md](docs/Deploy.md), ตั้งรหัสผ่านรวมและ `UPI_SECRET_KEY` ใน env ของ host
+2. [ ] เปิดจาก iPad: Matcha เลือก **คอมตัวเอง (Windows) + Tailscale** (2026-12-15) — ติดตั้ง Docker Desktop + Tailscale แล้วทำตาม [Deploy.md](docs/Deploy.md) หัวข้อ 2 (`tailscale serve`, ห้าม `funnel`)
 3. [ ] ทดสอบ Agent กับ Typhoon จริง (ดู "กำลังทำ") รวมคำถามโดเมน Banking อย่างน้อย 5 ข้อ (DomainConfig.md ข้อ 6)
 4. [ ] Phase 6 ที่เหลือ: Workspace/Process Config UI (`PUT /processes/{id}/config`), Recommendation Tracking, ปรับ UX ให้คนไม่ใช่สาย tech, API docs + known limitations, Demo ตาม [Demo.md](docs/Demo.md) — `generate_report` (A6) ยังใช้ summary + bottleneck แทน
 5. [ ] Auth จริง (ADR-010) ก่อนให้หลายองค์กรใช้ — ตอนนี้รหัสผ่านรวมเห็นทุกองค์กร
@@ -121,7 +121,7 @@
 | Typhoon API รองรับ function calling ไหม | ใช้ JSON plan แทน (ทำแล้ว) | ไม่บล็อก — ถ้ารองรับค่อยเปลี่ยนเพื่อความแม่นยำ |
 | Frontend framework + Process Map | React (Vite) + React Flow | ✅ ตัดสินแล้ว 2026-12-15 ([ADR-009](docs/Decisions.md)) |
 | Auth จริง | JWT เอง / Supabase Auth / Auth0 | ตอนนี้ใช้โหมด dev (header) + รหัสผ่านรวม HTTP Basic สำหรับ deploy (ADR-018) — ต้องเลือกก่อนให้หลายองค์กรใช้จริง ([ADR-010](docs/Decisions.md)); ช่องใส่ API key ยังไม่จำกัดเฉพาะ admin จนกว่าจะมี auth จริง ([ADR-016](docs/Decisions.md)) |
-| Deploy ให้เปิดจาก iPad ได้ | Render / เครื่องตัวเอง + Tailscale / Fly.io / Railway / VPS | Docker image + รหัสผ่านรวมพร้อมแล้ว (ADR-018) — รอ Matcha เลือก host |
+| Deploy ให้เปิดจาก iPad ได้ | Render / เครื่องตัวเอง + Tailscale / Fly.io / Railway / VPS | ✅ เลือกคอมตัวเอง + Tailscale 2026-12-15 (ADR-018) — รอติดตั้งบนคอม |
 | License PM4Py (AGPL v3) | เปิดซอร์ส / ซื้อ license / ไม่ใช้ PM4Py | ต้องตัดสินก่อนใช้เชิงพาณิชย์ ([ADR-012](docs/Decisions.md)) |
 | ข้อมูลจำลองมีทั้ง start และ end timestamp ไหม | มีทั้งสอง (แนะนำ) / มีแค่ start | แนะนำให้มีทั้งสองเพื่อแยก waiting vs processing time — ดู [ADR-004](docs/Decisions.md) |
 

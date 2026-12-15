@@ -18,7 +18,33 @@ open http://localhost:8000
   - volume เดิมที่สร้างก่อน Phase 6 ยังไม่มี `upi_app` → ลบแล้วสร้างใหม่: `docker compose down -v`
 - `docker compose up -d` (ไม่มี `--profile app`) ยังได้แค่ PostgreSQL เหมือนเดิม สำหรับพัฒนาแบบแก้โค้ดสด
 
-## 2. ขึ้นเซิร์ฟเวอร์ (ให้เปิดจาก iPad ได้)
+## 2. เปิดจาก iPad ผ่านคอมตัวเอง + Tailscale (ตัวเลือกที่เลือกใช้ 2026-12-15)
+
+แอปรันบนคอม (Windows) แล้ว iPad เข้าผ่าน Tailscale ซึ่งเป็นเครือข่ายส่วนตัวของบัญชีคุณเอง — ไม่ออกอินเทอร์เน็ตสาธารณะ
+port ของแอปยังผูกกับ `127.0.0.1` เหมือนเดิม; `tailscale serve` เป็นตัวส่งต่อให้เฉพาะเครื่องในบัญชีเดียวกัน (มี HTTPS ให้ด้วย)
+
+1. ติดตั้ง **Docker Desktop** (ใช้ WSL 2) และ **Git** บนคอม · ตั้ง Docker Desktop ให้ "Start when you sign in"
+2. PowerShell:
+   ```powershell
+   git clone https://github.com/Matcha070/Process_intelligence.git
+   cd Process_intelligence
+   docker compose --profile app up -d --build      # ครั้งแรกใช้เวลาหลายนาที
+   ```
+   เปิด http://localhost:8000 บนคอมดูก่อนว่าขึ้น (มีองค์กร "Demo (ข้อมูลจำลอง)")
+3. ติดตั้ง **Tailscale** บนคอมและบน iPad (App Store) แล้วล็อกอิน **บัญชีเดียวกัน** ทั้งสองเครื่อง
+4. PowerShell บนคอม:
+   ```powershell
+   tailscale serve --bg 8000
+   ```
+   ครั้งแรก Tailscale อาจให้ลิงก์ไปเปิดใช้ HTTPS/Serve ในหน้า admin — กดตามนั้น แล้วรันคำสั่งเดิมอีกครั้ง
+   คำสั่งจะแสดง URL แบบ `https://<ชื่อคอม>.<tailnet>.ts.net` → เปิดใน Safari บน iPad (ต้องเปิดแอป Tailscale บน iPad ให้เชื่อมต่ออยู่)
+5. **ห้ามใช้ `tailscale funnel`** — คำสั่งนั้นเปิดให้คนทั้งอินเทอร์เน็ตเข้าได้ ซึ่งแอปยังไม่มี login จริง
+6. อัปเดตโค้ดภายหลัง: `git pull` แล้ว `docker compose --profile app up -d --build` · ปิด: `docker compose --profile app down` (ข้อมูลยังอยู่) · เลิกแชร์: `tailscale serve reset`
+
+หมายเหตุ: คอมต้องเปิดอยู่และไม่ sleep ตอนใช้จาก iPad; `restart: unless-stopped` ทำให้แอปกลับมาเองหลังรีบูต (เมื่อ Docker Desktop เปิด)
+Typhoon key ใส่ในหน้าเว็บ แท็บ "ถาม AI" → ตั้งค่า AI ได้เลย (เก็บแบบเข้ารหัส key เข้ารหัสอยู่ใน volume `appdata`)
+
+## 3. ขึ้นเซิร์ฟเวอร์สาธารณะ (ถ้าต้องการภายหลัง)
 
 **ยังไม่มีระบบ login จริง** (เลือกองค์กรจาก header, ใครก็ใส่/ลบ Typhoon key ได้) ดังนั้นตัวที่ออกอินเทอร์เน็ต
 **ต้องตั้งรหัสผ่านรวม** — เซิร์ฟเวอร์จะไม่ยอมเริ่มถ้าไม่ตั้ง (ยกเว้นตั้ง `UPI_ALLOW_NO_LOGIN=1` เอง ซึ่งห้ามทำบนเซิร์ฟเวอร์สาธารณะ)
@@ -40,10 +66,10 @@ open http://localhost:8000
 | ตัวเลือก | เหมาะเมื่อ | ข้อควรรู้ |
 |---|---|---|
 | **Render** (Web Service จาก Dockerfile + Render Postgres) | อยากได้ URL `https://….onrender.com` เปิดจากที่ไหนก็ได้ | แพ็กฟรี: เว็บหลับหลังไม่มีคนใช้ ~15 นาที (ตื่นช้า ~1 นาที), RAM 512 MB อาจไม่พอสำหรับ PM4Py/Simulation, **Postgres ฟรีหมดอายุใน 30 วัน** — ใช้โชว์ได้ แต่ถ้าใช้ยาวควรเป็นแพ็กเสียเงิน |
-| **เครื่องตัวเอง + Tailscale** | ใช้คนเดียว อยากให้เป็นส่วนตัวที่สุด | เปิด `docker compose --profile app up -d` บนคอม แล้วติดตั้ง Tailscale ทั้งคอมและ iPad (หรือ `tailscale serve 8000`) — ไม่ออกอินเทอร์เน็ตสาธารณะเลย แต่คอมต้องเปิดอยู่ |
+| **เครื่องตัวเอง + Tailscale** | ใช้คนเดียว อยากให้เป็นส่วนตัวที่สุด | ดูหัวข้อ 2 — ไม่ต้องตั้งรหัสผ่านเพราะไม่ออกอินเทอร์เน็ตสาธารณะ แต่คอมต้องเปิดอยู่ |
 | Fly.io / Railway / VPS | ต้องการเครื่องที่ไม่หลับ | มีค่าใช้จ่ายรายเดือน; ใช้ image เดียวกันและตัวแปรชุดเดียวกัน |
 
-## 3. CI
+## 4. CI
 
 `.github/workflows/ci.yml` รันทุก push และ PR: `ruff check` + `ruff format --check`, ตรวจว่า `backend/core` ไม่มีชื่อโดเมน (กฎ R1),
 `pytest` กับ PostgreSQL 16 จริง (API test สลับเป็น role ที่ไม่ใช่ superuser เอง), build frontend, และ build Docker image
