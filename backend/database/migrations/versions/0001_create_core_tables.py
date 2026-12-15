@@ -2,8 +2,10 @@
 
 Also turns on row-level security for the tenant tables (rule R3). The policy
 reads the org id from the ``app.current_org_id`` setting, which the backend sets
-per request with ``SET LOCAL app.current_org_id = '<uuid>'``. Table owners and
-superusers bypass RLS unless FORCE is set, so this protects non-owner app roles.
+per request with ``SET LOCAL app.current_org_id = '<uuid>'``. RLS is FORCEd so
+it also applies to the table owner (the role that runs migrations and, in dev,
+the app). Superusers and BYPASSRLS roles still skip it, so the app must not
+connect as one in production.
 
 Revision ID: 0001
 Revises:
@@ -182,6 +184,7 @@ def upgrade() -> None:
 
     for table in TENANT_TABLES:
         op.execute(f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY")
+        op.execute(f"ALTER TABLE {table} FORCE ROW LEVEL SECURITY")
         op.execute(
             f"CREATE POLICY tenant_isolation ON {table} "
             f"USING (organization_id = {CURRENT_ORG}) "

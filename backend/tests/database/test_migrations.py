@@ -12,6 +12,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+import sqlalchemy.exc
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import create_engine, inspect, text
@@ -41,9 +42,14 @@ def engine(monkeypatch: pytest.MonkeyPatch) -> Iterator[Engine]:
     command.downgrade(cfg, "base")
 
 
+def _set_org(conn, org_id: uuid.UUID) -> None:
+    conn.execute(text("SELECT set_config('app.current_org_id', :o, true)"), {"o": str(org_id)})
+
+
 def _seed(conn) -> dict[str, uuid.UUID]:
     org = conn.execute(text("INSERT INTO organizations (name) VALUES ('Org A') RETURNING id"))
     org_id = org.scalar_one()
+    _set_org(conn, org_id)
     proc_id = conn.execute(
         text("INSERT INTO processes (organization_id, name) VALUES (:o, 'P') RETURNING id"),
         {"o": org_id},
@@ -134,23 +140,57 @@ def test_duplicate_external_case_id_is_rejected(engine: Engine) -> None:
         )
 
 
+def _bypasses_rls(conn) -> bool:
+    return conn.execute(
+        text("SELECT rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = current_user")
+    ).scalar_one()
+
+
+def _count_rows(conn, org_id: uuid.UUID | None) -> tuple[int, int]:
+    conn.execute(
+        text("SELECT set_config('app.current_org_id', :o, true)"),
+        {"o": str(org_id) if org_id else ""},
+    )
+    events = conn.execute(text("SELECT count(*) FROM events")).scalar_one()
+    cases = conn.execute(text("SELECT count(*) FROM cases")).scalar_one()
+    return events, cases
+
+
+def _assert_isolated(conn, ids: dict[str, uuid.UUID]) -> None:
+    # RLS must actually be in force for the role running these queries.
+    assert not _bypasses_rls(conn)
+    assert _count_rows(conn, None) == (0, 0)
+    assert _count_rows(conn, uuid.uuid4()) == (0, 0)
+    assert _count_rows(conn, ids["org"]) == (1, 1)
+    other = uuid.uuid4()
+    conn.execute(text("SELECT set_config('app.current_org_id', :o, true)"), {"o": str(other)})
+    with pytest.raises(sqlalchemy.exc.ProgrammingError, match="row-level security"):
+        _insert_event(conn, ids, "2026-12-10T11:00:00Z")
+
+
 def test_row_level_security_isolates_tenants(engine: Engine) -> None:
-    role = "upi_rls_test_app"
+    """Runs as the connecting role when it is subject to RLS (a normal owner, thanks
+    to FORCE). A superuser skips RLS, so then the checks run as a temporary
+    non-superuser role instead."""
     with engine.begin() as conn:
         ids = _seed(conn)
         _insert_event(conn, ids, "2026-12-10T10:00:00Z")
+        superuser = _bypasses_rls(conn)
+
+    if not superuser:
+        with engine.begin() as conn:
+            _assert_isolated(conn, ids)
+        return
+
+    role = "upi_rls_test_app"
+    with engine.begin() as conn:
         conn.execute(text(f"DROP ROLE IF EXISTS {role}"))
         conn.execute(text(f"CREATE ROLE {role} NOLOGIN"))
         conn.execute(text(f"GRANT SELECT, INSERT ON processes, cases, events TO {role}"))
     try:
         with engine.begin() as conn:
             conn.execute(text(f"SET LOCAL ROLE {role}"))
-            assert conn.execute(text("SELECT count(*) FROM events")).scalar_one() == 0
-            conn.execute(text(f"SET LOCAL app.current_org_id = '{ids['org']}'"))
-            assert conn.execute(text("SELECT count(*) FROM events")).scalar_one() == 1
-            other = uuid.uuid4()
-            conn.execute(text(f"SET LOCAL app.current_org_id = '{other}'"))
-            assert conn.execute(text("SELECT count(*) FROM cases")).scalar_one() == 0
+            _assert_isolated(conn, ids)
     finally:
         with engine.begin() as conn:
             conn.execute(text(f"DROP OWNED BY {role}"))
