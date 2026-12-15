@@ -12,9 +12,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = REPO_ROOT / "scripts" / "generate_ecommerce_data.py"
-CONFIG = (
-    REPO_ROOT / "backend" / "domain_config" / "ecommerce" / "order_to_delivery.yaml"
-)
+CONFIG = REPO_ROOT / "backend" / "domain_config" / "ecommerce" / "order_to_delivery.yaml"
 
 spec = importlib.util.spec_from_file_location("generate_ecommerce_data", SCRIPT)
 gen = importlib.util.module_from_spec(spec)
@@ -43,13 +41,9 @@ def rows(out_dir: Path) -> list[dict[str, str]]:
 
 def _traces(rows: list[dict[str, str]]) -> dict[str, list[str]]:
     aliases = gen.load_aliases(CONFIG)
-    to_name = {al: name for name, als in aliases.items() for al in als} | {
-        n: n for n in aliases
-    }
+    to_name = {al: name for name, als in aliases.items() for al in als} | {n: n for n in aliases}
     traces: dict[str, list[str]] = {}
-    for r in sorted(
-        rows, key=lambda r: (r["order_id"], r["event_start"], r["source_event_id"])
-    ):
+    for r in sorted(rows, key=lambda r: (r["order_id"], r["event_start"], r["source_event_id"])):
         traces.setdefault(r["order_id"], []).append(to_name[r["event_name"]])
     return traces
 
@@ -62,9 +56,7 @@ def test_csv_validates_against_event_schema(out_dir: Path) -> None:
 
 def test_deterministic_for_same_seed(out_dir: Path, tmp_path: Path) -> None:
     gen.main(["--cases", "200", "--seed", "42", "--out", str(tmp_path)])
-    assert (tmp_path / gen.CSV_NAME).read_bytes() == (
-        out_dir / gen.CSV_NAME
-    ).read_bytes()
+    assert (tmp_path / gen.CSV_NAME).read_bytes() == (out_dir / gen.CSV_NAME).read_bytes()
 
 
 def test_every_case_starts_and_ends_per_config(rows: list[dict[str, str]]) -> None:
@@ -92,11 +84,7 @@ def test_gt_e3_cases_ship_before_payment_and_only_those(
     violating = set()
     for case_id, trace in _traces(rows).items():
         if "Handed to Carrier" in trace:
-            pay = (
-                trace.index("Payment Confirmed")
-                if "Payment Confirmed" in trace
-                else len(trace)
-            )
+            pay = trace.index("Payment Confirmed") if "Payment Confirmed" in trace else len(trace)
             if trace.index("Handed to Carrier") < pay:
                 violating.add(case_id)
     assert violating == set(truth["problems"]["GT-E3"]["case_ids"])
@@ -116,10 +104,7 @@ def test_gt_e5_fragile_repicks_more(truth: dict) -> None:
 
 def test_gt_e6_promo_week_volume_and_waits(truth: dict) -> None:
     m = truth["measured"]
-    assert (
-        m["GT-E6_orders_per_day"]["promo_week"]
-        >= 2.5 * m["GT-E6_orders_per_day"]["other_days"]
-    )
+    assert m["GT-E6_orders_per_day"]["promo_week"] >= 2.5 * m["GT-E6_orders_per_day"]["other_days"]
     w = m["GT-E6_median_packing_wait_min"]
     assert w["promo_week"] > 1.5 * w["other_days"]
 

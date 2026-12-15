@@ -40,9 +40,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_CONFIG = (
-    REPO_ROOT / "backend" / "domain_config" / "ecommerce" / "order_to_delivery.yaml"
-)
+DEFAULT_CONFIG = REPO_ROOT / "backend" / "domain_config" / "ecommerce" / "order_to_delivery.yaml"
 DEFAULT_OUT = REPO_ROOT / "datasets" / "ecommerce"
 CSV_NAME = "orders_events.csv"
 GT_NAME = "ground_truth.json"
@@ -148,10 +146,7 @@ def _is_promo(d: date) -> bool:
 
 
 def _arrival_times(rng: random.Random, n: int) -> list[datetime]:
-    days = [
-        PERIOD_START + timedelta(days=i)
-        for i in range((PERIOD_END - PERIOD_START).days)
-    ]
+    days = [PERIOD_START + timedelta(days=i) for i in range((PERIOD_END - PERIOD_START).days)]
     weights = [PROMO_VOLUME_FACTOR if _is_promo(d) else 1.0 for d in days]
     # orders mostly between 08:00 and 23:00 local time, peak in the evening
     hours = list(range(24))
@@ -211,9 +206,7 @@ class _Timeline:
         self.case = case
         self.t = case.placed_at
 
-    def add(
-        self, activity: str, wait_min: float, dur_min: float, resource: str
-    ) -> None:
+    def add(self, activity: str, wait_min: float, dur_min: float, resource: str) -> None:
         start = self.t + timedelta(minutes=wait_min)
         end = start + timedelta(minutes=dur_min)
         self.case.events.append(RawEvent(activity, start, end, resource))
@@ -239,9 +232,7 @@ def _simulate_case(
     tl = _Timeline(case)
 
     # anomaly delay (GT-E4) is injected before one randomly chosen step
-    delay_step = rng.choice(
-        ["Picking", "Packing", "Handed to Carrier", "Out for Delivery"]
-    )
+    delay_step = rng.choice(["Picking", "Packing", "Handed to Carrier", "Out for Delivery"])
 
     def delay(step: str) -> float:
         return extra_delay_min if extra_delay_min and step == delay_step else 0.0
@@ -304,8 +295,7 @@ def _simulate_case(
 
     tl.add(
         "Packing",
-        _lognormal_minutes(rng, PACKING_WAIT_MEDIAN_MIN[wh]) * promo * express
-        + delay("Packing"),
+        _lognormal_minutes(rng, PACKING_WAIT_MEDIAN_MIN[wh]) * promo * express + delay("Packing"),
         rng.uniform(10, 20),
         f"{wh}-PACKER-{rng.randint(1, 4):02d}",
     )
@@ -333,11 +323,7 @@ def _simulate_case(
         driver,
     )
     for attempt in range(1, MAX_ATTEMPTS + 1):
-        fails = (
-            first_attempt_fails
-            if attempt == 1
-            else rng.random() < FAILED_ATTEMPT_PROB[carrier]
-        )
+        fails = first_attempt_fails if attempt == 1 else rng.random() < FAILED_ATTEMPT_PROB[carrier]
         if fails:  # GT-E2
             tl.add("Delivery Attempt Failed", rng.uniform(120, 480), 0, driver)
             if attempt == MAX_ATTEMPTS:
@@ -420,9 +406,7 @@ def generate(n_cases: int, seed: int) -> tuple[list[Case], dict[str, Any]]:
     median_h = statistics.median(completed)
     for i in sorted(e4_idx):
         base_h = _cycle_hours(sim(i, extra_delay_min=1.0))
-        target_h = median_h * random.Random(case_seeds[i]).uniform(
-            *LONG_CYCLE_MULTIPLIER
-        )
+        target_h = median_h * random.Random(case_seeds[i]).uniform(*LONG_CYCLE_MULTIPLIER)
         cases[i] = sim(i, extra_delay_min=max(60.0, (target_h - base_h) * 60))
         cases[i].injected.append("GT-E4")
 
@@ -494,9 +478,7 @@ def measure(cases: list[Case]) -> dict[str, Any]:
             i = acts.index("Packing")
             w = (c.events[i].start - c.events[i - 1].end).total_seconds() / 60
             pack_wait[c.attrs["warehouse_id"]].append(w)
-            promo_wait[
-                "promo_week" if _is_promo(c.placed_at.date()) else "other_days"
-            ].append(w)
+            promo_wait["promo_week" if _is_promo(c.placed_at.date()) else "other_days"].append(w)
     e1 = {wh: round(statistics.median(v), 1) for wh, v in sorted(pack_wait.items())}
 
     # GT-E2: % of shipped cases with >=1 failed attempt, per carrier
@@ -548,9 +530,7 @@ def measure(cases: list[Case]) -> dict[str, Any]:
     }
 
 
-def build_ground_truth(
-    cases: list[Case], seed: int, meta: dict[str, Any]
-) -> dict[str, Any]:
+def build_ground_truth(cases: list[Case], seed: int, meta: dict[str, Any]) -> dict[str, Any]:
     by_gt: dict[str, list[str]] = defaultdict(list)
     for c in cases:
         for g in c.injected:
@@ -580,9 +560,7 @@ def build_ground_truth(
             },
             "GT-E5": {
                 "description": "Re-picking much more frequent for product_category=fragile",
-                "parameter": {
-                    "repick_prob": {**REPICK_PROB, "default": REPICK_PROB_DEFAULT}
-                },
+                "parameter": {"repick_prob": {**REPICK_PROB, "default": REPICK_PROB_DEFAULT}},
             },
             "GT-E6": {
                 "description": "11.11 promotion week: ~3x orders per day and longer waits",
@@ -688,9 +666,7 @@ def validate_csv(csv_path: Path, config_path: Path) -> dict[str, Any]:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    p.add_argument(
-        "--cases", type=int, default=200, help="number of orders (default 200)"
-    )
+    p.add_argument("--cases", type=int, default=200, help="number of orders (default 200)")
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--out", type=Path, default=DEFAULT_OUT, help="output directory")
     p.add_argument("--config", type=Path, default=DEFAULT_CONFIG)

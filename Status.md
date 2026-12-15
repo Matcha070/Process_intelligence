@@ -35,6 +35,9 @@
 - [x] สร้าง repo + โครงสร้างโฟลเดอร์ตาม README
 - [x] ตั้ง `pyproject.toml`, ruff, pytest, `docker-compose.yml` (PostgreSQL 16)
 - [x] เขียน Pydantic model ของ `Event` + test validation (`backend/core/event_schema/`, 18 tests)
+- [x] สคริปต์ข้อมูลจำลอง `scripts/generate_ecommerce_data.py` (200 เคส, seed 42) ฝัง GT-E1 ถึง GT-E6 + `datasets/ecommerce/ground_truth.json` บอกเคสที่ฝังและค่าที่วัดได้จริง
+- [x] `backend/domain_config/ecommerce/order_to_delivery.yaml` (คัดจาก DomainConfig.md หัวข้อ 4)
+- [x] `scripts/load_events_to_db.py` โหลด CSV ลงตาราง core ได้ (test `backend/tests/database/test_load_ecommerce_sample.py`)
 
 ## 🟡 กำลังทำ
 
@@ -42,10 +45,9 @@
 
 ## ⏭️ งานถัดไป (เรียงตามลำดับ)
 
-1. [ ] เขียนสคริปต์ `scripts/generate_ecommerce_data.py` (เริ่มที่ 200 เคส)
-2. [ ] ฝังปัญหาในข้อมูลจำลองตามรายการ "Ground Truth" ใน [Evaluation](docs/Evaluation.md#ground-truth)
-3. [ ] เขียน `backend/domain_config/ecommerce/order_to_delivery.yaml`
-4. [ ] Alembic migration แรก (ตาราง core: organizations, processes, cases, events, activities)
+1. [ ] Alembic migration แรก (ตาราง core: organizations, processes, cases, events, activities)
+
+**ที่เรียนรู้จากข้อมูลจำลอง:** GT-E2 และ GT-E5 ใช้ quota ตายตัวต่อกลุ่ม (ไม่ใช่สุ่มทีละเคส) เพราะที่ 200 เคสการสุ่มล้วน ๆ ทำให้ผลกลบกันได้ (เคยได้ CARRIER-B = CARRIER-C = 11.5%) · ยังไม่มีตาราง `resources` จึงเก็บชื่อผู้ทำไว้ใน `events.attributes.resource` · test RLS ใน `test_migrations.py` ต้องใช้ DB user ที่เป็น superuser (เหมือน docker-compose)
 
 ## 🔴 ติดปัญหา / รอตัดสินใจ
 
