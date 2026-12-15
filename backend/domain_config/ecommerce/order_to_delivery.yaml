@@ -1,0 +1,133 @@
+# E-commerce Order-to-Delivery domain config
+# Source of truth: docs/DomainConfig.md section 4 (keep the two in sync).
+# Loaded and validated by the domain-config loader (Pydantic) at import time.
+
+domain: ecommerce
+process:
+  name: Order-to-Delivery
+  description: ตั้งแต่ลูกค้าสั่งซื้อจนได้รับสินค้า
+  case_label: คำสั่งซื้อ
+  source_timezone: Asia/Bangkok
+
+field_mapping:
+  case_id: order_id
+  activity: event_name
+  timestamp: event_start
+  event_end_time: event_end
+  resource_id: handled_by
+
+activities:
+  - { name: Order Placed,          aliases: [order_created, new_order], label_th: ลูกค้าสั่งซื้อ }
+  - { name: Payment Confirmed,     aliases: [paid, payment_ok],         label_th: ยืนยันการชำระเงิน }
+  - { name: Payment Failed,        aliases: [payment_error],            label_th: ชำระเงินไม่สำเร็จ }
+  - { name: Inventory Allocated,   aliases: [stock_reserved],           label_th: จัดสรรสินค้าคงคลัง }
+  - { name: Inventory Unavailable, aliases: [out_of_stock],             label_th: สินค้าไม่พอ }
+  - { name: Backorder,             aliases: [],                         label_th: ค้างส่ง }
+  - { name: Picking,               aliases: [pick_done, picked],        label_th: หยิบสินค้า }
+  - { name: Packing,               aliases: [packed],                   label_th: บรรจุสินค้า }
+  - { name: Ready to Ship,         aliases: [ready],                    label_th: พร้อมจัดส่ง }
+  - { name: Handed to Carrier,     aliases: [shipped],                  label_th: ส่งมอบขนส่ง }
+  - { name: Out for Delivery,      aliases: [ofd],                      label_th: กำลังนำส่ง }
+  - { name: Delivery Attempt Failed, aliases: [failed_delivery],        label_th: ส่งไม่สำเร็จ }
+  - { name: Delivered,             aliases: [complete],                 label_th: จัดส่งสำเร็จ }
+  - { name: Cancelled,             aliases: [cancel],                   label_th: ยกเลิก }
+  - { name: Returned,              aliases: [return, refund],           label_th: คืนสินค้า/คืนเงิน }
+
+start_activities: [Order Placed]
+end_activities: [Delivered, Cancelled, Returned]
+
+case_attributes:
+  - { name: order_value,       type: number }
+  - { name: customer_segment,  type: category }
+  - { name: payment_method,    type: category }
+  - { name: shipping_provider, type: category }
+  - { name: warehouse_id,      type: category }
+  - { name: product_category,  type: category }
+  - { name: sales_channel,     type: category }
+  - { name: priority,          type: category }
+
+kpis:
+  - id: e2e_cycle_time
+    name: End-to-End Cycle Time
+    type: duration_between
+    from: Order Placed
+    to: Delivered
+    aggregate: median
+    unit: hours
+    target: 48
+    direction: lower_is_better
+    include_incomplete: false
+
+  - id: on_time_delivery
+    name: On-Time Delivery Rate
+    type: sla_compliance
+    from: Order Placed
+    to: Delivered
+    max_duration: 72h
+    unit: percent
+    target: 95
+    direction: higher_is_better
+
+  - id: packing_wait
+    name: เวลารอก่อนแพ็ก
+    type: waiting_before
+    activity: Packing
+    aggregate: median
+    unit: minutes
+
+  - id: cancellation_rate
+    name: Cancellation Rate
+    type: case_rate_with_activity
+    activity: Cancelled
+    unit: percent
+    direction: lower_is_better
+
+  - id: failed_delivery_rate
+    name: Failed Delivery Rate
+    type: case_rate_with_activity
+    activity: Delivery Attempt Failed
+    unit: percent
+    direction: lower_is_better
+
+  - id: rework_rate
+    name: Rework Rate
+    type: rework_rate
+    activities: [Picking, Packing]
+    unit: percent
+    direction: lower_is_better
+
+business_rules:
+  - id: pay_before_ship
+    name: ต้องชำระเงินก่อนส่งมอบขนส่ง
+    type: must_precede
+    first: Payment Confirmed
+    then: Handed to Carrier
+    severity: high
+  - id: no_deliver_after_cancel
+    name: ยกเลิกแล้วห้ามจัดส่ง
+    type: must_not_cooccur
+    activities: [Cancelled, Delivered]
+    severity: high
+  - id: max_attempts
+    name: พยายามส่งไม่เกิน 3 ครั้ง
+    type: max_occurrences
+    activity: Delivery Attempt Failed
+    max: 3
+    severity: medium
+
+reference_model:
+  type: sequence            # MVP: ลำดับเส้นตรง; ภายหลังรองรับ BPMN / Petri net
+  happy_path:
+    - Order Placed
+    - Payment Confirmed
+    - Inventory Allocated
+    - Picking
+    - Packing
+    - Ready to Ship
+    - Handed to Carrier
+    - Out for Delivery
+    - Delivered
+
+glossary:
+  carrier: บริษัทขนส่ง
+  SLA: ส่งถึงลูกค้าภายใน 72 ชั่วโมงหลังสั่งซื้อ
