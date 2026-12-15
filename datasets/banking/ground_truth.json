@@ -1,0 +1,90 @@
+{
+  "dataset": "banking loan approval (SIMULATED)",
+  "seed": 42,
+  "n_cases": 200,
+  "n_events": 1443,
+  "problems": {
+    "GT-B1": {
+      "description": "BR-07 Manual Review takes ~3x longer (wait and work)",
+      "parameter": {
+        "wait_median_hours": {
+          "BR-07": 24.0,
+          "other": 8.0
+        },
+        "work_median_hours": {
+          "BR-07": 9.0,
+          "other": 3.0
+        }
+      }
+    },
+    "GT-B2": {
+      "description": "credit assessor is also the approver (segregation of duties)",
+      "case_ids": [
+        "APP-00062"
+      ]
+    },
+    "GT-B3": {
+      "description": "Document Verification repeated more often for online",
+      "parameter": {
+        "rework_rate": {
+          "online": 0.3
+        },
+        "other": 0.06
+      },
+      "case_ids": [
+        "APP-00028",
+        "APP-00029",
+        "APP-00033",
+        "APP-00038",
+        "APP-00039",
+        "APP-00055",
+        "APP-00060",
+        "APP-00062",
+        "APP-00065",
+        "APP-00070",
+        "APP-00072",
+        "APP-00081",
+        "APP-00084",
+        "APP-00088",
+        "APP-00090",
+        "APP-00092",
+        "APP-00095",
+        "APP-00105",
+        "APP-00115",
+        "APP-00118",
+        "APP-00129",
+        "APP-00139",
+        "APP-00141",
+        "APP-00142",
+        "APP-00158",
+        "APP-00167",
+        "APP-00179",
+        "APP-00180",
+        "APP-00183",
+        "APP-00184"
+      ]
+    }
+  },
+  "measured": {
+    "GT-B1_median_manual_review_hours_by_branch": {
+      "BR-01": 2.74,
+      "BR-03": 2.36,
+      "BR-05": 2.74,
+      "BR-07": 9.49,
+      "BR-09": 2.72
+    },
+    "GT-B1_manual_reviews_by_branch": {
+      "BR-01": 19,
+      "BR-03": 12,
+      "BR-05": 20,
+      "BR-07": 27,
+      "BR-09": 19
+    },
+    "GT-B3_doc_rework_rate_pct_by_channel": {
+      "agent": 5.71,
+      "branch": 6.45,
+      "online": 30.56
+    },
+    "rejection_rate_pct": 21.0
+  }
+}
