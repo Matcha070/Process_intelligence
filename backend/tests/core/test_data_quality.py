@@ -122,3 +122,16 @@ def test_normalizer_loose_match_and_unmapped() -> None:
 def test_normalizer_rejects_ambiguous_aliases() -> None:
     with pytest.raises(ValueError, match="ambiguous"):
         ActivityNormalizer({"x_y": "A", "X Y": "B"})
+
+
+def test_every_row_rejected_gives_empty_log_not_error() -> None:
+    out = _prepare(
+        [
+            ("1", "A", "not a date", "", "r1", "x"),
+            ("1", "B", "", "", "r1", "x"),
+        ]
+    )
+    s = out.summary
+    assert out.events.empty
+    assert (s.total_rows, s.imported_rows, s.rejected_rows) == (2, 0, 2)
+    assert _issue(s, "DQ-06") is None
