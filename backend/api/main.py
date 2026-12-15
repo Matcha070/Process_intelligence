@@ -7,17 +7,27 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import sessionmaker
 
-from api.routes import analytics, dev, processes
+from agents.llm import LLMClient, LLMSettings, TyphoonClient
+from api.routes import agent, analytics, dev, llm_settings, processes
 from api.settings import Settings
 
 
-def create_app(settings: Settings | None = None, engine: Engine | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    engine: Engine | None = None,
+    llm: LLMClient | None = None,
+) -> FastAPI:
     settings = settings or Settings.from_env()
-    app = FastAPI(title="Universal Process Intelligence API", version="0.3.0")
+    app = FastAPI(title="Universal Process Intelligence API", version="0.4.0")
     engine = engine or create_engine(settings.database_url, pool_pre_ping=True)
     app.state.settings = settings
     app.state.engine = engine
     app.state.sessionmaker = sessionmaker(engine, expire_on_commit=False)
+    if llm is None:
+        env_settings = LLMSettings.from_env()  # None without TYPHOON_API_KEY
+        llm = TyphoonClient(env_settings) if env_settings else None
+    app.state.llm = llm  # server-wide key from env (fallback)
+    app.state.llm_factory = llm_settings.default_llm_factory  # per-org keys
     if settings.cors_origins:
         app.add_middleware(
             CORSMiddleware,
@@ -32,6 +42,8 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
 
     app.include_router(processes.router)
     app.include_router(analytics.router)
+    app.include_router(agent.router)
+    app.include_router(llm_settings.router)
     app.include_router(dev.router)
     return app
 

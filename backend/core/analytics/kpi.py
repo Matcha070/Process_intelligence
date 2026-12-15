@@ -343,3 +343,70 @@ def calculate_kpis(
     **kwargs: Any,
 ) -> list[AnalysisResult]:
     return [calculate_kpi(events, kpi, **kwargs) for kpi in kpis]
+
+
+@dataclass
+class CaseOutcome:
+    """Per-case "problem" flag derived from one KPI (input for root-cause analysis)."""
+
+    flag: pd.Series  # bool, indexed by case_id (True = the case counts against the KPI)
+    definition: str
+    assumptions: list[str]
+    warnings: list[str]
+
+
+def case_outcomes(
+    events: pd.DataFrame,
+    kpi: KpiDefinition,
+    *,
+    case_attributes: pd.DataFrame | None = None,
+    high_quantile: float = 0.75,
+) -> CaseOutcome:
+    """Mark each measured case as a problem case for ``kpi`` (or not).
+
+    * rate KPIs: the case is a problem when it is on the bad side of the rate
+      (e.g. not within the SLA, or has the activity that the rate counts).
+    * duration/number KPIs: the case value (max per case when a case has several
+      observations) is above the KPI target when ``lower_is_better`` and a
+      target is set, otherwise above the ``high_quantile`` of all cases.
+    Cases with no observation (e.g. incomplete) are left out.
+    """
+    df = ordered(events)
+    df[el.CASE_ID] = df[el.CASE_ID].astype(str)
+    attrs = None
+    if case_attributes is not None:
+        attrs = case_attributes.copy()
+        attrs.index = attrs.index.astype(str)
+    obs = _observe(df, kpi, attrs)
+    f = obs.frame
+    assumptions = list(obs.assumptions)
+    if obs.bad_when in ("true", "false"):
+        per_case = f.groupby(el.CASE_ID)["value"].agg(lambda s: bool(s.astype(bool).any()))
+        flag = per_case if obs.bad_when == "true" else ~per_case
+        side = "has" if obs.bad_when == "true" else "does not meet"
+        definition = f"problem case = case that {side} the condition of KPI '{kpi.id}'"
+    elif obs.kind == "count":
+        raise ValueError(f"KPI {kpi.id!r} counts cases over time; it has no per-case outcome")
+    else:
+        per_case = f.groupby(el.CASE_ID)["value"].max().astype(float)
+        target = kpi.target
+        if target is not None and kpi.direction == "lower_is_better":
+            # duration observations are in hours; the target is in the KPI's unit
+            scale = _HOURS_PER_UNIT.get(kpi.unit or "hours", 1.0) if obs.kind == "duration" else 1
+            limit = target * scale
+            definition = f"problem case = value of '{kpi.id}' above the target {target}"
+        else:
+            limit = float(per_case.quantile(high_quantile)) if len(per_case) else float("nan")
+            definition = (
+                f"problem case = value of '{kpi.id}' above the {int(high_quantile * 100)}th "
+                "percentile of all cases"
+            )
+            assumptions.append(
+                f"KPI '{kpi.id}' has no lower-is-better target, so the top "
+                f"{100 - int(high_quantile * 100)}% of cases count as problem cases"
+            )
+        flag = per_case > limit
+        if per_case.index.size and f.groupby(el.CASE_ID).size().max() > 1:
+            assumptions.append("cases with several observations use their largest value")
+    flag.index = flag.index.astype(str)
+    return CaseOutcome(flag.astype(bool), definition, assumptions, list(obs.warnings))

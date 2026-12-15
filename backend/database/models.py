@@ -230,5 +230,66 @@ class ImportJob(Base):
     )
 
 
+class AgentRun(Base):
+    """One question to the AI agent: input, tool trace, answer (docs/AgentDesign.md 8).
+
+    ``tool_trace`` is JSONB like ``attributes``/``configuration``: a list of
+    {tool, args, method, n_cases, warnings, duration_ms, error} whose shape
+    follows the tool catalog (ADR-014).
+    """
+
+    __tablename__ = "agent_runs"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    organization_id: Mapped[uuid.UUID] = _org_fk()
+    process_id: Mapped[uuid.UUID] = _process_fk()
+    user_id: Mapped[str | None] = mapped_column(String(255))
+    input: Mapped[str] = mapped_column(Text, nullable=False)
+    output: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    tool_trace: Mapped[list[Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
+    model: Mapped[str | None] = mapped_column(String(128))
+    created_at: Mapped[datetime] = _created_at()
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('success', 'abstained', 'refused', 'error')", name="status_valid"
+        ),
+        Index("ix_agent_runs_org_process_created", "organization_id", "process_id", "created_at"),
+    )
+
+
+class LlmCredential(Base):
+    """An organization's own LLM API key (ADR-016), encrypted with the server key.
+
+    The plain key is never stored or returned; ``key_hint`` keeps the last 4
+    characters for display. The endpoint (base URL) is server config only.
+    """
+
+    __tablename__ = "llm_credentials"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    provider: Mapped[str] = mapped_column(String(32), nullable=False, server_default="typhoon")
+    encrypted_api_key: Mapped[str] = mapped_column(Text, nullable=False)
+    key_hint: Mapped[str] = mapped_column(String(16), nullable=False)
+    model: Mapped[str | None] = mapped_column(String(128))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+
 # Tables that carry organization_id and get row-level security (tenant isolation).
-TENANT_TABLES = ("processes", "cases", "events", "import_jobs")
+TENANT_TABLES = (
+    "processes",
+    "cases",
+    "events",
+    "import_jobs",
+    "agent_runs",
+    "llm_credentials",
+)

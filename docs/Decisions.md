@@ -96,13 +96,42 @@
   - Conformance: กฎ 5 ชนิดตาม DomainConfig + เทียบ happy path (ADR-008) แยกเป็น ขั้นตอนนอก path / ทำซ้ำ / ข้ามขั้น (เฉพาะช่วงระหว่างขั้นแรกกับขั้นสุดท้ายที่เคสไปถึง) / ลำดับผิด; ยังไม่ใช้ token replay ของ PM4Py (เลี่ยงพึ่ง AGPL เพิ่ม)
 - **ผลที่ตามมา:** ตรวจเจอ GT-E1..E6 ครบ (`backend/tests/core/test_ground_truth_phase3.py`); IQR ให้ precision ต่ำ (21 เคสถูกธง เทียบ 7 เคสที่ > 5 เท่า median) — ยอมรับได้สำหรับ "พื้นฐาน" ถ้าต้องการน้อยลงให้เพิ่ม `k`
 
+## ADR-014: LLM provider = Typhoon (OpenAI-compatible API) ✅
+
+- **บริบท:** Phase 4 ต้องมี LLM สำหรับ Agent; ผู้ใช้หลักถามเป็นภาษาไทย
+- **การตัดสินใจ:** Matcha เลือก **Typhoon** (2026-12-15) เรียกผ่าน `POST {TYPHOON_BASE_URL}/chat/completions` (ค่าเริ่มต้น `https://api.opentyphoon.ai/v1`, โมเดล `typhoon-v2.5-30b-a3b-instruct`) ด้วย httpx เอง ไม่ผูก SDK
+  - key อ่านจาก env `TYPHOON_API_KEY` เท่านั้น (ห้าม commit, ไม่เก็บใน DB, ไม่ส่งกลับใน API/log); ไม่มี key → `/agent/ask` ตอบ 503
+  - **ไม่พึ่ง native function calling:** planner ให้ LLM ตอบ JSON (intent + tool_calls) แล้ว server ตรวจด้วย Pydantic (`extra="forbid"`) — ใช้ได้กับทุกโมเดล OpenAI-compatible เพราะยังยืนยันไม่ได้ว่า API ของ Typhoon รองรับ `tools` หรือไม่
+  - Workflow เป็น LangGraph กราฟเดียว (ADR-007): plan → run_tools → check_evidence → explain → validate (ลองเขียนใหม่ 1 ครั้ง) → ถ้ายังไม่ผ่านใช้คำตอบแบบ template จากผล tool ตรง ๆ
+  - Answer Validator: ตัวเลขทุกตัวในคำตอบต้องตรงกับค่าใน tool output / คำถาม / บริบท (ยอมให้ปัดเศษ และเขียนสัดส่วน 0–1 เป็น %) + ห้ามคำเชิงสาเหตุ (R5)
+  - `agent_runs.tool_trace` เป็น JSONB (ข้อยกเว้นเพิ่มจาก attributes/configuration เพราะรูปร่างตาม tool catalog)
+- **เหตุผล:** โมเดลไทยโดยตรง, API แบบ OpenAI-compatible สลับ provider ได้ด้วย env (`TYPHOON_BASE_URL`, `TYPHOON_MODEL`)
+- **ผลที่ตามมา:** ส่งคำถาม + ชื่อ KPI/attribute + ผลสรุปของ tool ออกไปยังบริการภายนอก (ไม่ส่ง event log ดิบ) — ต้องคำนึงเมื่อใช้ข้อมูลจริง; CI ใช้ LLM จำลอง, รันกับ Typhoon จริงได้ด้วย `UPI_AGENT_LIVE_EVAL=1`
+
+## ADR-015: Root cause = สถิติความสัมพันธ์ ไม่ใช่ decision tree 🟡
+
+- **บริบท:** Plan ระบุ "decision tree / feature importance / สถิติเปรียบเทียบกลุ่ม"
+- **การตัดสินใจ:** เคสที่มีปัญหานิยามจาก KPI ใน config (`case_outcomes`): rate KPI ใช้เงื่อนไขของ KPI; duration KPI ใช้ target ถ้ามี (lower_is_better) ไม่งั้นใช้ 25% ที่ช้าสุด จากนั้นวัดทุก case attribute — category: chi-square + Cramér's V + อัตราปัญหาต่อค่า (rate ratio เทียบเคสอื่น), number: Mann-Whitney U + rank-biserial; เรียงปัจจัยที่ p < 0.05 ก่อน แล้วตาม effect size
+- **เหตุผล:** อธิบายได้ ตรวจด้วยมือได้ ไม่ต้องเพิ่ม scikit-learn; ที่ 200 เคส decision tree overfit ง่าย
+- **ผลที่ตามมา:** ไม่แก้ multiple testing (ระบุใน assumptions); ไม่จับ interaction ระหว่าง attribute — ถ้าต้องการค่อยเพิ่ม tree ภายหลัง
+
+## ADR-016: ใส่ Typhoon API key จากหน้าเว็บ (ต่อองค์กร, เข้ารหัส) 🟡
+
+- **บริบท:** Matcha ใช้ iPad แก้ `.env` ไม่ได้ จึงขอช่องใส่ key ในเว็บ (2026-12-15)
+- **การตัดสินใจ:**
+  - ตาราง `llm_credentials` (1 แถวต่อองค์กร, RLS แบบ FORCE, migration 0004) เก็บ key ที่เข้ารหัสด้วย Fernet; key ของเซิร์ฟเวอร์มาจาก `UPI_SECRET_KEY` หรือสร้างอัตโนมัติครั้งแรกที่ `UPI_SECRET_KEY_FILE` (ค่าเริ่มต้น `~/.upi/secret.key`, สิทธิ์ 600)
+  - API ไม่ส่ง key กลับเลย: `GET /settings/llm` บอกแค่ว่ามี key ไหม มาจากไหน และ 4 ตัวท้าย; มี `PUT` / `DELETE` / `POST /settings/llm/test`
+  - ลำดับการเลือก key: key ขององค์กร → `TYPHOON_API_KEY` ใน env → ไม่มีเลยตอบ 503
+  - ตั้งได้แค่ชื่อโมเดล **ตั้ง base URL จากเว็บไม่ได้** เพื่อไม่ให้ key ถูกส่งไปเซิร์ฟเวอร์อื่น (กัน SSRF/ขโมย key)
+  - **สิทธิ์:** ยังไม่มีระบบผู้ใช้/role (ADR-010) ตอนนี้ใครถือ header ขององค์กรก็ถือเป็น admin ขององค์กรนั้น — เมื่อมี auth จริงต้องจำกัดให้ role admin เท่านั้น
+- **ผลที่ตามมา:** ถ้า secret key ของเซิร์ฟเวอร์หาย/เปลี่ยน key ที่เก็บไว้จะอ่านไม่ได้ (API บอกให้ใส่ใหม่); ช่องนี้ใช้ได้เมื่อเว็บรันอยู่บนเครื่องที่ iPad เปิดถึง (ยังไม่มีการ deploy)
+
 ---
 
 ## ยังไม่ตัดสินใจ (Open Questions)
 
 | คำถาม | ตัวเลือก | ต้องตัดสินก่อน |
 |---|---|---|
-| LLM provider | Claude / OpenAI / local | Phase 4 |
 | Vector DB สำหรับ RAG | pgvector / Chroma / Qdrant | Phase 4 (แนะนำ pgvector — ใช้ DB เดิม) |
 | Auth | สร้างเอง (JWT) / Supabase Auth / Auth0 | ก่อน deploy ครั้งแรก (ตอนนี้ใช้โหมด dev ตาม ADR-010) |
 | License ของ PM4Py (AGPL) | เปิดซอร์ส / ซื้อ license / ไม่ใช้ PM4Py | Phase 6 |
