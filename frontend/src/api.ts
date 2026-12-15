@@ -1,4 +1,5 @@
 import type {
+  AgentAnswer,
   AnalysisResult,
   Anomalies,
   Bottlenecks,
@@ -94,6 +95,8 @@ export const api = {
   anomalies: (pid: string, k = 1.5) =>
     request<AnalysisResult<Anomalies>>(`/processes/${pid}/anomalies?k=${k}`),
   conformance: (pid: string) => request<AnalysisResult<Conformance>>(`/processes/${pid}/conformance`),
+  ask: (pid: string, question: string) =>
+    request<AgentAnswer>(`/processes/${pid}/agent/ask`, json({ question })),
   caseDetail: (pid: string, caseId: string) =>
     request<CaseDetail>(`/processes/${pid}/cases/${encodeURIComponent(caseId)}`),
 };

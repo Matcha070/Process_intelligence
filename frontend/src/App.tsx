@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, ApiError, setOrg } from "./api";
+import { AgentChat } from "./components/AgentChat";
 import { CaseDrawer } from "./components/CaseDrawer";
 import { CaseContext } from "./components/common";
 import { DataQualityCard } from "./components/DataQualityCard";
@@ -11,13 +12,22 @@ import { VariantsTable } from "./components/VariantsTable";
 import { formatDateTime, formatNumber } from "./lib/format";
 import type { AnalysisResult, Dfg, ImportJob, Organization, Process, Template, Variants } from "./types";
 
-type Tab = "import" | "map" | "variants" | "kpis" | "bottlenecks" | "anomalies" | "conformance";
+type Tab =
+  | "import"
+  | "map"
+  | "variants"
+  | "kpis"
+  | "bottlenecks"
+  | "anomalies"
+  | "conformance"
+  | "agent";
 
 const ANALYTICS_TABS: [Tab, string][] = [
   ["kpis", "KPI Dashboard"],
   ["bottlenecks", "คอขวด"],
   ["anomalies", "ความผิดปกติ"],
   ["conformance", "การปฏิบัติตามกฎ"],
+  ["agent", "ถาม AI"],
 ];
 const ORG_KEY = "upi.orgId";
 
@@ -252,6 +262,7 @@ export default function App() {
             {dfg && tab === "bottlenecks" && <BottleneckReport {...analyticsProps} />}
             {dfg && tab === "anomalies" && <AnomalyReport {...analyticsProps} />}
             {dfg && tab === "conformance" && <ConformanceReport {...analyticsProps} />}
+            {dfg && tab === "agent" && <AgentChat processId={process.id} />}
           </CaseContext.Provider>
           {openCase && (
             <CaseDrawer processId={process.id} caseId={openCase} onClose={() => setOpenCase(null)} />

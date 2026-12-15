@@ -265,3 +265,26 @@ export interface CaseDetail {
   attributes: Record<string, unknown>;
   events: { activity: string; timestamp: string; event_end_time: string | null; resource: string | null }[];
 }
+
+export type AgentStatus = "success" | "abstained" | "refused" | "error";
+
+export interface ToolTraceEntry {
+  tool: string;
+  args: Record<string, unknown>;
+  duration_ms: number;
+  method?: string;
+  n_cases?: number;
+  warnings?: string[];
+  error?: string;
+}
+
+export interface AgentAnswer {
+  run_id: string;
+  status: AgentStatus;
+  answer: string;
+  language: string;
+  tool_trace: ToolTraceEntry[];
+  results: { tool: string; args: Record<string, unknown>; result: AnalysisResult<unknown> }[];
+  notes: string[];
+  model: string | null;
+}

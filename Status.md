@@ -1,8 +1,8 @@
 # Status.md — สถานะโปรเจกต์
 
 > **อัปเดตล่าสุด:** 2026-12-15
-> **Phase ปัจจุบัน:** Phase 3 — Analytics และ Detection (โค้ดครบ รอ review/merge)
-> **สถานะรวม:** 🟡 Phase 1+2 อยู่ใน PR 2, 3 (รอ merge) · Phase 3 อยู่ใน PR ถัดไป
+> **Phase ปัจจุบัน:** Phase 4 — Root Cause และ AI Agent (โค้ดครบ รอทดสอบกับ Typhoon จริง + review)
+> **สถานะรวม:** 🟡 Phase 1–3 อยู่ใน PR 6 (รอ merge) · Phase 4 อยู่ใน PR ถัดไป (ต่อจาก PR 6)
 
 ไฟล์นี้ตอบ 3 คำถาม: **ทำอะไรไปแล้ว · กำลังทำอะไร · ต่อไปทำอะไร**
 อัปเดตทุกครั้งที่จบงานหนึ่งชิ้น (ทั้งคนและ AI)
@@ -16,8 +16,8 @@
 | 0 | ออกแบบและเอกสาร | 🟢 เสร็จ | ██████████ 100% |
 | 1 | พื้นฐานธุรกิจและข้อมูล | 🟢 เสร็จ (รอ merge) | ██████████ 100% |
 | 2 | ข้อมูลสากลและ Process Mining | 🟢 เสร็จ (รอ merge) | ██████████ 100% |
-| 3 | Analytics และ Detection | 🟡 รอ review | █████████░ 90% |
-| 4 | Root Cause และ AI Agent | ⚪ ยังไม่เริ่ม | ░░░░░░░░░░ 0% |
+| 3 | Analytics และ Detection | 🟢 เสร็จ (รอ merge) | ██████████ 100% |
+| 4 | Root Cause และ AI Agent | 🟡 รอทดสอบกับ Typhoon จริง | ████████░░ 80% |
 | 5 | Simulation และ Optimization | ⚪ ยังไม่เริ่ม | ░░░░░░░░░░ 0% |
 | 6 | Productization และ Validation | ⚪ ยังไม่เริ่ม | ░░░░░░░░░░ 0% |
 
@@ -65,16 +65,27 @@
 - [x] **Definition of Done:** พบปัญหาที่ฝังไว้ครบ GT-E1..E6 (`test_ground_truth_phase3.py`): WH-B รอก่อนแพ็ก 208.7 นาที (hotspot อันดับ 1), CARRIER-C ส่งไม่สำเร็จ 12.5% vs ~2.6%, pay_before_ship เจอ 2/2 เคส, cycle time ยาวผิดปกติ recall 100%, re-pick สูงสุดใน fragile, สัปดาห์ 11.11 เวลารอก่อนแพ็ก 167.9 นาที + เคส 3 เท่า
 - [x] Test: ทั้งหมด 91 ผ่าน (core + API end-to-end บน PostgreSQL 16)
 
+**Phase 4**
+- [x] เลือก LLM = Typhoon (OpenAI-compatible) — [ADR-014](docs/Decisions.md); key อ่านจาก env `TYPHOON_API_KEY` (ดู `.env.example`)
+- [x] Root Cause (`core/root_cause/`, [ADR-015](docs/Decisions.md)): `case_outcomes` นิยามเคสที่มีปัญหาจาก KPI ใน config, `analyze_candidate_factors` (chi-square + Cramér's V / Mann-Whitney U, เรียงปัจจัยที่ p < 0.05 ก่อน), `compare_case_groups`
+- [x] Tool Interface (`agents/tools.py`): 8 tools อ่านอย่างเดียว คืน `AnalysisResult`; พารามิเตอร์เป็น Pydantic `extra="forbid"` → LLM ส่ง `organization_id` ไม่ได้; ช่วงวันที่ตีความตาม timezone ของ process
+- [x] LangGraph workflow (`agents/graph.py`): plan → run_tools → check_evidence → explain → validate → (เขียนใหม่ / คำตอบ template) + งดตอบเมื่อไม่มีข้อมูล, ปฏิเสธคำขอแก้ไข/ข้ามองค์กร/นอกขอบเขต
+- [x] Answer Validator (`agents/validator.py`): ตัวเลขในคำตอบต้องมาจาก tool output + ห้ามคำเชิงสาเหตุ
+- [x] API `POST /processes/{id}/agent/ask`, `GET /processes/{id}/agent/runs`; ตาราง `agent_runs` (migration 0003, RLS แบบ FORCE)
+- [x] หน้าเว็บแท็บ "ถาม AI": ตัวอย่างคำถาม, สถานะคำตอบ, เคสหลักฐานคลิกดูไทม์ไลน์ได้, "ตัวเลขมาจากไหน" (tool trace)
+- [x] ชุดคำถาม A1–A10 (`backend/tests/agent/test_questions.yaml`) ผ่านกับ LLM จำลอง; root cause เจอ GT-E2 (CARRIER-C) และ GT-E1 (WH-B) เป็นอันดับ 1
+
 ## 🟡 กำลังทำ
 
-- (ยังไม่มี)
+- [ ] รันชุดคำถามกับ Typhoon จริง: `UPI_AGENT_LIVE_EVAL=1 TYPHOON_API_KEY=... pytest backend/tests/agent -k live -s` แล้วจด Tool Selection Accuracy (เกณฑ์ ≥ 90%) — ต้องใช้ key ของ Matcha (CI ไม่มี key)
 
 ## ⏭️ งานถัดไป (เรียงตามลำดับ)
 
-1. [ ] Review + merge PR 2 → PR 3 → PR Phase 3 (retarget ไป `main` ตามลำดับ)
-2. [ ] Phase 4: เลือก LLM provider ก่อนเริ่ม Agent; Root Cause (จัดอันดับปัจจัยด้วยสถิติ ต่อยอด segment hotspots)
-3. [ ] (ค้าง) `PUT /processes/{id}/config` สร้างเวอร์ชันใหม่ของ config ให้แก้ KPI/กฎได้จากหน้าเว็บ; ตาราง `resources`
-4. [ ] (ค้าง) ตัวกรองช่วงวันที่ในหน้าเว็บ (API รองรับแล้ว)
+1. [ ] Merge PR 6 (Phase 1–3) → แล้ว merge PR Phase 4
+2. [ ] ทดสอบ Agent กับ Typhoon จริง (ดู "กำลังทำ") ปรับ prompt ถ้าเลือก tool ผิด
+3. [ ] Phase 5: Simulation (`run_simulation`, `compare_scenarios`) — ตอนนี้ Agent ตอบว่า "ยังไม่เปิดใช้" สำหรับ A5; `generate_report` (A6) ยังใช้ summary + bottleneck แทน
+4. [ ] (ค้าง) `PUT /processes/{id}/config` สร้างเวอร์ชันใหม่ของ config ให้แก้ KPI/กฎได้จากหน้าเว็บ; ตาราง `resources`
+5. [ ] (ค้าง) ตัวกรองช่วงวันที่ในหน้าเว็บ (API รองรับแล้ว)
 
 **ที่เรียนรู้จากข้อมูลจำลอง:** GT-E2 และ GT-E5 ใช้ quota ตายตัวต่อกลุ่ม (ไม่ใช่สุ่มทีละเคส) เพราะที่ 200 เคสการสุ่มล้วน ๆ ทำให้ผลกลบกันได้ (เคยได้ CARRIER-B = CARRIER-C = 11.5%) · ยังไม่มีตาราง `resources` จึงเก็บชื่อผู้ทำไว้ใน `events.attributes.resource` · DB user ของ docker-compose เป็น superuser ซึ่งข้าม RLS ได้ — API จึงกรอง `organization_id` ใน query ทุกครั้งด้วย ไม่พึ่ง RLS อย่างเดียว; `scripts/load_events_to_db.py` ไม่ได้ตั้ง `app.current_org_id` จึงใช้ได้เฉพาะกับ superuser (ใช้ API แทนได้แล้ว)
 
@@ -82,7 +93,8 @@
 
 | เรื่อง | ตัวเลือก | สถานะ |
 |---|---|---|
-| เลือก LLM provider สำหรับ Agent | Claude / OpenAI / โมเดล local | รอตัดสินใจ (ไม่บล็อกจนถึง Phase 4) |
+| เลือก LLM provider สำหรับ Agent | Typhoon | ✅ ตัดสินแล้ว 2026-12-15 ([ADR-014](docs/Decisions.md)) |
+| Typhoon API รองรับ function calling ไหม | ใช้ JSON plan แทน (ทำแล้ว) | ไม่บล็อก — ถ้ารองรับค่อยเปลี่ยนเพื่อความแม่นยำ |
 | Frontend framework + Process Map | React (Vite) + React Flow | ✅ ตัดสินแล้ว 2026-12-15 ([ADR-009](docs/Decisions.md)) |
 | Auth จริง | JWT เอง / Supabase Auth / Auth0 | ตอนนี้ใช้โหมด dev (header) — ต้องเลือกก่อน deploy ([ADR-010](docs/Decisions.md)) |
 | License PM4Py (AGPL v3) | เปิดซอร์ส / ซื้อ license / ไม่ใช้ PM4Py | ต้องตัดสินก่อนใช้เชิงพาณิชย์ ([ADR-012](docs/Decisions.md)) |
@@ -91,6 +103,8 @@
 ## 📝 บันทึกการทำงาน (Log)
 
 ใส่บรรทัดใหม่ไว้ **ด้านบนสุด** · รูปแบบ: `วันที่ — สิ่งที่ทำ — สิ่งที่เรียนรู้/ปัญหา`
+
+- **2026-12-15** — Phase 4: root cause, Agent (Typhoon + LangGraph), Answer Validator, API + แท็บถาม AI — order_value (ตัวเลข) เคยขึ้นอันดับ 1 ของ failed delivery ทั้งที่ p = 0.23 จึงเรียงปัจจัยที่ p < 0.05 ก่อน (CARRIER-C ขึ้นมา); มีเคสส่งไม่สำเร็จแค่ 10 เคส ผลจึงมีคำเตือน; validator ยอมให้เขียนสัดส่วน 0.75 เป็น 75% แต่ไม่ยอมแปลงหน่วยเอง (ชม. → วัน) เพราะถือเป็นการคำนวณ
 
 - **2026-12-15** — Phase 3: KPI engine, bottleneck, anomaly, conformance + dashboard — ช่วงที่รอนานสุดโดยรวมคือฝั่งขนส่ง (รอ Out for Delivery ~14 ชม.) จึงต้องมี segment hotspot ถึงจะเห็น WH-B (ดู ADR-013); IQR ธง 21 เคส ครอบคลุม 7 เคสที่ > 5 เท่า median ครบ; `pydantic` ต้องใช้ alias `from` (`from_` ในโค้ด) และ `serialize_by_alias` เพื่อให้ config ที่เก็บใน DB ยังอ่านกลับได้
 

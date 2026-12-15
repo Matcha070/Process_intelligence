@@ -111,3 +111,11 @@ main { padding: 16px 20px; }
 .attrs .chip::before { content: none; }
 .timeline { padding-left: 20px; margin: 0; }
 .timeline li { margin-bottom: 8px; }
+
+/* AI agent */
+.agent-form { display: flex; gap: 8px; }
+.agent-form input { flex: 1; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; }
+.agent-examples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.chip { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid #cbd5e1; background: #f8fafc; cursor: pointer; }
+.agent-q { font-weight: 600; margin-bottom: 8px; }
+.agent-answer { white-space: pre-wrap; line-height: 1.6; margin: 10px 0; }

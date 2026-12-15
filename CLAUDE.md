@@ -68,6 +68,7 @@ class AnalysisResult(BaseModel):
 ```bash
 docker compose up -d              # เปิด PostgreSQL + backend
 cd backend && UPI_AUTH_MODE=dev uvicorn api.main:app --reload   # API ที่ :8000
+set -a && . ./.env && set +a      # โหลด TYPHOON_API_KEY ฯลฯ จาก .env (ไม่มี key = แท็บถาม AI ตอบ 503)
 cd frontend && npm install && npm run dev                          # เว็บที่ :5173 (proxy /api → :8000)
 pytest backend/tests -q           # รัน test ทั้งหมด
 pytest backend/tests/core -q      # รันเฉพาะแกน
