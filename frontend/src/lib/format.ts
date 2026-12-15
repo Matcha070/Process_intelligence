@@ -20,3 +20,21 @@ export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return "–";
   return new Date(iso).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" });
 }
+
+const UNIT_TH: Record<string, string> = {
+  hours: "ชม.",
+  minutes: "นาที",
+  days: "วัน",
+  weeks: "สัปดาห์",
+  seconds: "วินาที",
+  percent: "%",
+};
+
+export function unitLabel(unit: string | null | undefined): string {
+  return unit ? (UNIT_TH[unit] ?? unit) : "";
+}
+
+export function formatValue(v: number | null | undefined, unit: string | null | undefined): string {
+  if (v == null) return "–";
+  return unit === "percent" ? `${num.format(v)}%` : `${num.format(v)} ${unitLabel(unit)}`.trim();
+}

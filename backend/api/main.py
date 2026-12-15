@@ -7,13 +7,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import sessionmaker
 
-from api.routes import dev, processes
+from api.routes import analytics, dev, processes
 from api.settings import Settings
 
 
 def create_app(settings: Settings | None = None, engine: Engine | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
-    app = FastAPI(title="Universal Process Intelligence API", version="0.2.0")
+    app = FastAPI(title="Universal Process Intelligence API", version="0.3.0")
     engine = engine or create_engine(settings.database_url, pool_pre_ping=True)
     app.state.settings = settings
     app.state.engine = engine
@@ -31,6 +31,7 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
         return {"status": "ok"}
 
     app.include_router(processes.router)
+    app.include_router(analytics.router)
     app.include_router(dev.router)
     return app
 
