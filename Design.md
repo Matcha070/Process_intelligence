@@ -184,7 +184,11 @@ CSV/Excel ─► [1 อ่านไฟล์] ─► [2 Field Mapping] ─► [3
 | `GET` | `/processes/{id}/kpis` | ค่า KPI (รับ filter ช่วงเวลา/segment) |
 | `POST` | `/processes/{id}/analyses` | สั่งวิเคราะห์ (bottleneck, conformance, ...) |
 | `GET` | `/analyses/{run_id}` | ผลการวิเคราะห์ |
-| `POST` | `/processes/{id}/simulations` | สร้างและรัน scenario |
+| `POST` | `/processes/{id}/simulations` | สร้างและรัน scenario (บันทึก) |
+| `GET` | `/processes/{id}/simulations[/{scenario_id}]` | scenario ที่บันทึกไว้ + ผล |
+| `POST` | `/processes/{id}/simulations/compare` | เทียบ 1–4 scenario กับ baseline (ไม่บันทึก) |
+| `GET` | `/processes/{id}/simulations/sensitivity` | sensitivity ±delta% |
+| `GET` | `/processes/{id}/simulation/model` | pool/capacity และกลุ่มที่ baseline เรียนรู้ได้ |
 | `POST` | `/agent/chat` | ถาม Agent (stream คำตอบ + tool trace) |
 | `GET/POST` | `/recommendations` | จัดการคำแนะนำ |
 
