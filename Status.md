@@ -1,8 +1,8 @@
 # Status.md — สถานะโปรเจกต์
 
 > **อัปเดตล่าสุด:** 2026-12-15
-> **Phase ปัจจุบัน:** Phase 1 — พื้นฐานธุรกิจและข้อมูล
-> **สถานะรวม:** 🟡 เริ่มเขียนโค้ดแล้ว
+> **Phase ปัจจุบัน:** Phase 2 — ข้อมูลสากลและ Process Mining (โค้ดครบ รอ review/merge)
+> **สถานะรวม:** 🟡 Phase 1 โค้ดครบ (PR 2, 3 รอ merge) · Phase 2 อยู่ใน PR ถัดไป
 
 ไฟล์นี้ตอบ 3 คำถาม: **ทำอะไรไปแล้ว · กำลังทำอะไร · ต่อไปทำอะไร**
 อัปเดตทุกครั้งที่จบงานหนึ่งชิ้น (ทั้งคนและ AI)
@@ -14,8 +14,8 @@
 | Phase | ชื่อ | สถานะ | ความคืบหน้า |
 |---|---|---|---|
 | 0 | ออกแบบและเอกสาร | 🟢 เสร็จ | ██████████ 100% |
-| 1 | พื้นฐานธุรกิจและข้อมูล | 🟡 กำลังทำ | ████░░░░░░ 40% |
-| 2 | ข้อมูลสากลและ Process Mining | ⚪ ยังไม่เริ่ม | ░░░░░░░░░░ 0% |
+| 1 | พื้นฐานธุรกิจและข้อมูล | 🟢 เสร็จ (รอ merge) | ██████████ 100% |
+| 2 | ข้อมูลสากลและ Process Mining | 🟡 รอ review | █████████░ 90% |
 | 3 | Analytics และ Detection | ⚪ ยังไม่เริ่ม | ░░░░░░░░░░ 0% |
 | 4 | Root Cause และ AI Agent | ⚪ ยังไม่เริ่ม | ░░░░░░░░░░ 0% |
 | 5 | Simulation และ Optimization | ⚪ ยังไม่เริ่ม | ░░░░░░░░░░ 0% |
@@ -38,6 +38,20 @@
 - [x] สคริปต์ข้อมูลจำลอง `scripts/generate_ecommerce_data.py` (200 เคส, seed 42) ฝัง GT-E1 ถึง GT-E6 + `datasets/ecommerce/ground_truth.json` บอกเคสที่ฝังและค่าที่วัดได้จริง
 - [x] `backend/domain_config/ecommerce/order_to_delivery.yaml` (คัดจาก DomainConfig.md หัวข้อ 4)
 - [x] `scripts/load_events_to_db.py` โหลด CSV ลงตาราง core ได้ (test `backend/tests/database/test_load_ecommerce_sample.py`)
+- [x] Alembic migration แรก (organizations, processes, activities, cases, events) + RLS แบบ FORCE
+- [x] กฎคุณภาพข้อมูล DQ-01..08 เป็นโค้ด (`backend/core/data_quality/`)
+
+**Phase 2**
+- [x] `core.config.DomainConfig` — Pydantic schema + loader ของไฟล์ YAML โดเมน
+- [x] Field Mapping (`core/normalization/field_mapping.py`) และ Activity Normalization (exact → ไม่สนตัวพิมพ์/ช่องว่าง/`_` → `UNMAPPED:<ชื่อดิบ>`)
+- [x] Data Validation → `data_quality_summary` (DQ-01..08 + 5 ตัวชี้วัด); เวลาไม่มี timezone อ่านตาม `source_timezone` แล้วเก็บ UTC
+- [x] Migration 0002: `import_jobs` (RLS), `activity_mappings`, `events.import_job_id` (lineage), `processes.configuration`
+- [x] จัดเก็บ Event Log: `POST /processes/{id}/imports` (CSV + field mapping + activity mapping) เก็บ `source_record_id`; อัปโหลดไฟล์ซ้ำจะข้าม event ที่มีอยู่แล้ว
+- [x] Process Discovery: DFG ด้วย pandas (ความถี่ + เวลารอ median/mean/p90) `GET /processes/{id}/map`; Inductive Miner + token replay ด้วย PM4Py `GET /processes/{id}/model`
+- [x] Variant Analysis `GET /processes/{id}/variants` (จำนวน, % เคส, เวลารวม median/mean, เคสตัวอย่าง)
+- [x] ทุกผลวิเคราะห์คืน `AnalysisResult` (method, n_cases, period, assumptions, warnings, evidence_case_ids)
+- [x] Frontend React (Vite) + React Flow: เลือกองค์กร/กระบวนการ, อัปโหลด + จับคู่คอลัมน์, ผลตรวจคุณภาพ, Process Map (slider กรองความถี่, สลับความถี่/เวลารอ), ตาราง Variant
+- [x] Test: core 32 + API end-to-end 7 (รันเป็น role ที่ไม่ใช่ superuser เพื่อให้ RLS ทำงานจริง) — ทั้งหมด 58 ผ่าน; ทดสอบหน้าเว็บด้วย Playwright กับข้อมูลจำลอง 200 เคส
 
 ## 🟡 กำลังทำ
 
@@ -45,22 +59,28 @@
 
 ## ⏭️ งานถัดไป (เรียงตามลำดับ)
 
-1. [ ] Alembic migration แรก (ตาราง core: organizations, processes, cases, events, activities)
+1. [ ] Review + merge PR 2 → PR 3 → PR Phase 2 (retarget ไป `main` ตามลำดับ)
+2. [ ] Phase 3: KPI Engine จาก config แบบ declarative (เริ่มจาก `duration_between`, `case_rate_with_activity`)
+3. [ ] Phase 3: Bottleneck (ต่อยอด wait time ของ DFG) และ conformance กับ `business_rules`
+4. [ ] (ค้างจาก Phase 2) `PUT /processes/{id}/config` สร้างเวอร์ชันใหม่ของ config; ตาราง `resources`
 
-**ที่เรียนรู้จากข้อมูลจำลอง:** GT-E2 และ GT-E5 ใช้ quota ตายตัวต่อกลุ่ม (ไม่ใช่สุ่มทีละเคส) เพราะที่ 200 เคสการสุ่มล้วน ๆ ทำให้ผลกลบกันได้ (เคยได้ CARRIER-B = CARRIER-C = 11.5%) · ยังไม่มีตาราง `resources` จึงเก็บชื่อผู้ทำไว้ใน `events.attributes.resource` · test RLS ใน `test_migrations.py` ต้องใช้ DB user ที่เป็น superuser (เหมือน docker-compose)
+**ที่เรียนรู้จากข้อมูลจำลอง:** GT-E2 และ GT-E5 ใช้ quota ตายตัวต่อกลุ่ม (ไม่ใช่สุ่มทีละเคส) เพราะที่ 200 เคสการสุ่มล้วน ๆ ทำให้ผลกลบกันได้ (เคยได้ CARRIER-B = CARRIER-C = 11.5%) · ยังไม่มีตาราง `resources` จึงเก็บชื่อผู้ทำไว้ใน `events.attributes.resource` · DB user ของ docker-compose เป็น superuser ซึ่งข้าม RLS ได้ — API จึงกรอง `organization_id` ใน query ทุกครั้งด้วย ไม่พึ่ง RLS อย่างเดียว; `scripts/load_events_to_db.py` ไม่ได้ตั้ง `app.current_org_id` จึงใช้ได้เฉพาะกับ superuser (ใช้ API แทนได้แล้ว)
 
 ## 🔴 ติดปัญหา / รอตัดสินใจ
 
 | เรื่อง | ตัวเลือก | สถานะ |
 |---|---|---|
 | เลือก LLM provider สำหรับ Agent | Claude / OpenAI / โมเดล local | รอตัดสินใจ (ไม่บล็อกจนถึง Phase 4) |
-| Frontend framework | React (Vite) หรือ Next.js | รอตัดสินใจ (ไม่บล็อกจนถึง Phase 2) |
-| ไลบรารีวาด Process Map | React Flow / Cytoscape.js / ภาพจาก PM4Py (Graphviz) | รอตัดสินใจ |
+| Frontend framework + Process Map | React (Vite) + React Flow | ✅ ตัดสินแล้ว 2026-12-15 ([ADR-009](docs/Decisions.md)) |
+| Auth จริง | JWT เอง / Supabase Auth / Auth0 | ตอนนี้ใช้โหมด dev (header) — ต้องเลือกก่อน deploy ([ADR-010](docs/Decisions.md)) |
+| License PM4Py (AGPL v3) | เปิดซอร์ส / ซื้อ license / ไม่ใช้ PM4Py | ต้องตัดสินก่อนใช้เชิงพาณิชย์ ([ADR-012](docs/Decisions.md)) |
 | ข้อมูลจำลองมีทั้ง start และ end timestamp ไหม | มีทั้งสอง (แนะนำ) / มีแค่ start | แนะนำให้มีทั้งสองเพื่อแยก waiting vs processing time — ดู [ADR-004](docs/Decisions.md) |
 
 ## 📝 บันทึกการทำงาน (Log)
 
 ใส่บรรทัดใหม่ไว้ **ด้านบนสุด** · รูปแบบ: `วันที่ — สิ่งที่ทำ — สิ่งที่เรียนรู้/ปัญหา`
+
+- **2026-12-15** — Phase 2: import pipeline, DQ-01..08, DFG/variants/Inductive Miner, API และหน้าเว็บ Process Map — ข้อมูลจำลองนำเข้า 1,820 แถวครบ, map ชื่อดิบ 100%, 14 variant (variant หลัก 75%); เวลารอใช้ start(ถัดไป) − end(ก่อนหน้า) และนับค่าติดลบเป็น 0; self-loop (เช่น Picking ซ้ำ) แสดงเป็นตัวเลข ↻ บน node แทนเส้น
 
 - **2026-12-15** — ตั้งโครงสร้าง repo, tooling และ `Event` model — Event ปฏิเสธ timestamp ที่ไม่มี timezone และแปลงเป็น UTC เสมอ (R8); ฟิลด์เฉพาะโดเมนต้องอยู่ใน `attributes` เท่านั้น (ฟิลด์อื่นนอก schema ถูกปฏิเสธ)
 - **2026-12-10** — สร้างชุดเอกสารเริ่มต้นจาก spec v2.0 — กำหนดกฎเหล็ก 8 ข้อใน CLAUDE.md และ KPI แบบ declarative เพื่อให้ core ไม่ผูกโดเมน

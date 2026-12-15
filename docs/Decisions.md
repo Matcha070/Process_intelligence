@@ -57,6 +57,33 @@
 - **เหตุผล:** ผู้ใช้ส่วนใหญ่ไม่มีโมเดล BPMN; ลำดับ + กฎครอบคลุมกรณีที่พบบ่อย และอธิบายง่าย
 - **ผลที่ตามมา:** conformance แบบ token-based replay ของ PM4Py ใช้ได้เมื่อแปลง happy path เป็น Petri net อย่างง่าย
 
+## ADR-009: Frontend เป็น React (Vite) + React Flow ✅
+
+- **บริบท:** Phase 2 ต้องมีหน้า Process Map ที่โต้ตอบได้ และ backend เป็น FastAPI อยู่แล้ว
+- **การตัดสินใจ:** SPA ด้วย React + Vite (TypeScript) ใน `frontend/` วาดแผนผังด้วย React Flow (`@xyflow/react`) จัด layout ด้วย dagre — Matcha เลือกเมื่อ 2026-12-15
+- **เหตุผล:** ไม่ต้องใช้ SSR (เป็น dashboard ภายใน) จึงไม่ต้องมีเซิร์ฟเวอร์ Node เพิ่ม; React Flow ทำ node เป็น React component ได้ ปรับแต่งง่าย
+- **ผลที่ตามมา:** dev server ของ Vite proxy `/api/*` ไป FastAPI (`:8000`); production เสิร์ฟไฟล์ static หลัง reverse proxy เดียวกับ API
+
+## ADR-010: Auth ชั่วคราวโหมด dev (header `X-Organization-Id`) 🟡
+
+- **บริบท:** API ต้องรู้ `organization_id` ของผู้เรียก (R3) แต่ยังไม่ได้เลือกระบบ auth
+- **การตัดสินใจ:** `UPI_AUTH_MODE=dev` อ่าน org id จาก header (ใช้ในเครื่องเท่านั้น) ค่าอื่น = ทุก endpoint ของ tenant ตอบ 401; endpoint `/dev/organizations` มีเฉพาะโหมด dev
+- **เหตุผล:** ทำ Phase 2 ต่อได้โดยไม่ล็อกการเลือก auth; ค่าเริ่มต้นปลอดภัย (ปิด)
+- **ผลที่ตามมา:** org id ยังไม่ได้มาจาก token จริง — ต้องเลือก auth (JWT เอง / Supabase / Auth0) ก่อน deploy ใด ๆ; ทุก request ตั้ง `app.current_org_id` (RLS) **และ** กรอง `organization_id` ใน query เอง เพราะ DB user ของ docker-compose เป็น superuser ที่ข้าม RLS
+
+## ADR-011: เก็บ snapshot ของ domain config ใน `processes.configuration` 🟡
+
+- **บริบท:** การนำเข้าต้องใช้ field mapping, alias ของ activity, timezone และ start/end activities จาก config
+- **การตัดสินใจ:** ตอนสร้าง process จาก template จะ validate YAML ด้วย `core.config.DomainConfig` แล้วเก็บผลเป็น JSONB ใน `processes.configuration` (+ `config_version`); alias ถูกเขียนลง `activity_mappings` ด้วย
+- **เหตุผล:** ทำให้ process ไม่ผูกกับไฟล์ YAML ที่อาจเปลี่ยนภายหลัง; ตาราง `domain_profiles`/`process_templates` ยังไม่จำเป็นใน MVP
+- **ผลที่ตามมา:** `PUT /processes/{id}/config` (สร้างเวอร์ชันใหม่) ยังไม่ทำ; ย้ายไปตาราง config ที่มีเวอร์ชันเมื่อทำ KPI engine (Phase 3)
+
+## ADR-012: DFG เขียนเองด้วย pandas + Inductive Miner จาก PM4Py 🟡
+
+- **การตัดสินใจ:** Process Map ใช้ DFG ที่คำนวณเองด้วย pandas (ความถี่ + เวลารอต่อเส้นทาง) ส่วน Inductive Miner + token replay ใช้ PM4Py (`GET /processes/{id}/model`)
+- **เหตุผล:** ตาม Plan (ความเสี่ยง "PM4Py เรียนรู้ยาก") — DFG ตรวจด้วยมือได้ง่ายและคุมนิยามเวลารอได้เอง
+- **ผลที่ตามมา:** ⚠️ PM4Py เป็น **AGPL v3** — ถ้าจะให้บริการเชิงพาณิชย์โดยไม่เปิดซอร์ส ต้องซื้อ license หรือแยก/ถอด PM4Py ออก ควรตัดสินใจก่อน Phase 6
+
 ---
 
 ## ยังไม่ตัดสินใจ (Open Questions)
@@ -64,10 +91,9 @@
 | คำถาม | ตัวเลือก | ต้องตัดสินก่อน |
 |---|---|---|
 | LLM provider | Claude / OpenAI / local | Phase 4 |
-| Frontend | React (Vite) / Next.js | Phase 2 |
-| Process map rendering | React Flow / Cytoscape.js / Graphviz | Phase 2 |
 | Vector DB สำหรับ RAG | pgvector / Chroma / Qdrant | Phase 4 (แนะนำ pgvector — ใช้ DB เดิม) |
-| Auth | สร้างเอง (JWT) / Supabase Auth / Auth0 | Phase 2 |
+| Auth | สร้างเอง (JWT) / Supabase Auth / Auth0 | ก่อน deploy ครั้งแรก (ตอนนี้ใช้โหมด dev ตาม ADR-010) |
+| License ของ PM4Py (AGPL) | เปิดซอร์ส / ซื้อ license / ไม่ใช้ PM4Py | Phase 6 |
 
 ## วิธีเพิ่ม ADR ใหม่
 

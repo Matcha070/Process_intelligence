@@ -60,7 +60,7 @@
 | ML / สถิติ | scikit-learn |
 | Simulation | SimPy |
 | AI Agent | LangGraph + LLM ที่รองรับ Tool Calling |
-| Frontend | React / Next.js |
+| Frontend | React (Vite) + React Flow |
 | Infra | Docker, GitHub Actions |
 
 ## โครงสร้าง Repository (เป้าหมาย)

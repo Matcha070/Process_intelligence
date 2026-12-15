@@ -9,3 +9,5 @@ dist/
 build/
 node_modules/
 .DS_Store
+*.tsbuildinfo
+frontend/dist/
