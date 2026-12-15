@@ -8,7 +8,7 @@ from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import sessionmaker
 
 from agents.llm import LLMClient, LLMSettings, TyphoonClient
-from api.routes import agent, analytics, dev, processes
+from api.routes import agent, analytics, dev, llm_settings, processes
 from api.settings import Settings
 
 
@@ -24,9 +24,10 @@ def create_app(
     app.state.engine = engine
     app.state.sessionmaker = sessionmaker(engine, expire_on_commit=False)
     if llm is None:
-        llm_settings = LLMSettings.from_env()  # None without TYPHOON_API_KEY
-        llm = TyphoonClient(llm_settings) if llm_settings else None
-    app.state.llm = llm
+        env_settings = LLMSettings.from_env()  # None without TYPHOON_API_KEY
+        llm = TyphoonClient(env_settings) if env_settings else None
+    app.state.llm = llm  # server-wide key from env (fallback)
+    app.state.llm_factory = llm_settings.default_llm_factory  # per-org keys
     if settings.cors_origins:
         app.add_middleware(
             CORSMiddleware,
@@ -42,6 +43,7 @@ def create_app(
     app.include_router(processes.router)
     app.include_router(analytics.router)
     app.include_router(agent.router)
+    app.include_router(llm_settings.router)
     app.include_router(dev.router)
     return app
 

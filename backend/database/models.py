@@ -261,5 +261,35 @@ class AgentRun(Base):
     )
 
 
+class LlmCredential(Base):
+    """An organization's own LLM API key (ADR-016), encrypted with the server key.
+
+    The plain key is never stored or returned; ``key_hint`` keeps the last 4
+    characters for display. The endpoint (base URL) is server config only.
+    """
+
+    __tablename__ = "llm_credentials"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    provider: Mapped[str] = mapped_column(String(32), nullable=False, server_default="typhoon")
+    encrypted_api_key: Mapped[str] = mapped_column(Text, nullable=False)
+    key_hint: Mapped[str] = mapped_column(String(16), nullable=False)
+    model: Mapped[str | None] = mapped_column(String(128))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+
 # Tables that carry organization_id and get row-level security (tenant isolation).
-TENANT_TABLES = ("processes", "cases", "events", "import_jobs", "agent_runs")
+TENANT_TABLES = (
+    "processes",
+    "cases",
+    "events",
+    "import_jobs",
+    "agent_runs",
+    "llm_credentials",
+)

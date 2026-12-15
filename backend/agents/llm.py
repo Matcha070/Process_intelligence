@@ -52,6 +52,17 @@ class LLMSettings:
             max_tokens=int(os.environ.get("TYPHOON_MAX_TOKENS", "2048")),
         )
 
+    @classmethod
+    def for_key(cls, api_key: str, model: str | None = None) -> LLMSettings:
+        """Settings for a key entered in the web app; endpoint stays server config."""
+        return cls(
+            api_key=api_key,
+            base_url=os.environ.get("TYPHOON_BASE_URL", DEFAULT_BASE_URL).rstrip("/"),
+            model=model or os.environ.get("TYPHOON_MODEL", DEFAULT_MODEL),
+            timeout_s=float(os.environ.get("TYPHOON_TIMEOUT_S", "60")),
+            max_tokens=int(os.environ.get("TYPHOON_MAX_TOKENS", "2048")),
+        )
+
     def __repr__(self) -> str:  # never print the key
         return f"LLMSettings(base_url={self.base_url!r}, model={self.model!r})"
 

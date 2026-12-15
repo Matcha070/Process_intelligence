@@ -11,15 +11,15 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, HTTPException, Query, Request, status
+from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from agents.graph import ask
-from agents.llm import LLMClient
 from agents.tools import ToolContext
 from api.deps import OrgId, TenantSession
 from api.routes.analytics import _context
+from api.routes.llm_settings import resolve_llm
 from core.analysis_result import AnalysisResult
 from database import models as db
 
@@ -57,16 +57,6 @@ class AgentRunOut(BaseModel):
     created_at: datetime
 
 
-def _llm(request: Request) -> LLMClient:
-    llm = getattr(request.app.state, "llm", None)
-    if llm is None:
-        raise HTTPException(
-            status.HTTP_503_SERVICE_UNAVAILABLE,
-            "AI agent is not configured: set TYPHOON_API_KEY on the server",
-        )
-    return llm
-
-
 @router.post("/processes/{process_id}/agent/ask", response_model=AskOut)
 def ask_agent(
     process_id: uuid.UUID,
@@ -76,7 +66,7 @@ def ask_agent(
     session: TenantSession,
 ) -> AskOut:
     """Answer a question with evidence; every number comes from a tool (rule R2)."""
-    llm = _llm(request)
+    llm, model = resolve_llm(request, session, org)
     ctx = _context(session, org, process_id, None, None)
     tool_ctx = ToolContext(
         organization_id=org,
@@ -86,7 +76,6 @@ def ask_agent(
         case_attributes=ctx.attributes,
     )
     out = ask(llm, tool_ctx, body.question)
-    model = getattr(getattr(llm, "settings", None), "model", None)
     run = db.AgentRun(
         organization_id=org,
         process_id=process_id,
