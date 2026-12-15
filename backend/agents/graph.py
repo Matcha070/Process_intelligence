@@ -18,7 +18,14 @@ from langgraph.graph import END, START, StateGraph
 
 from agents import prompts
 from agents.llm import LLMClient, LLMError, parse_json_object
-from agents.tools import ToolCall, ToolContext, process_context, run_tool, tool_catalog
+from agents.tools import (
+    SIMULATION_TOOLS,
+    ToolCall,
+    ToolContext,
+    process_context,
+    run_tool,
+    tool_catalog,
+)
 from agents.validator import ValidationReport, validate_answer
 
 MAX_TOOL_CALLS = 4
@@ -46,11 +53,11 @@ REFUSALS = {
         "en": "I can only access your own organization's data, not other organizations'.",
     },
     "not_supported_yet": {
-        "th": "ความสามารถนี้ (การจำลองสถานการณ์ / รายงานผู้บริหาร / ค้นเอกสารนโยบาย)"
-        " ยังไม่เปิดใช้ในระบบรุ่นนี้ ตอนนี้ถามเรื่อง KPI คอขวด ความผิดปกติ กฎ และปัจจัยที่เกี่ยวข้องได้",
-        "en": "That capability (simulation / executive report / policy documents) is not"
-        " available yet. You can ask about KPIs, bottlenecks, anomalies, rules and related"
-        " factors.",
+        "th": "ความสามารถนี้ (รายงานผู้บริหาร / ค้นเอกสารนโยบาย) ยังไม่เปิดใช้ในระบบรุ่นนี้"
+        " ตอนนี้ถามเรื่อง KPI คอขวด ความผิดปกติ กฎ ปัจจัยที่เกี่ยวข้อง และจำลองสถานการณ์ (what-if) ได้",
+        "en": "That capability (executive report / policy documents) is not available yet."
+        " You can ask about KPIs, bottlenecks, anomalies, rules, related factors and what-if"
+        " simulations.",
     },
 }
 
@@ -192,7 +199,8 @@ def build_graph(llm: LLMClient, ctx: ToolContext):
 
     def validate(state: AgentState) -> AgentState:
         sources: list[Any] = [_results(state), state["question"], pctx]
-        report = validate_answer(state.get("draft", ""), sources)
+        simulated = any(c.tool in SIMULATION_TOOLS and c.result for c in state["calls"])
+        report = validate_answer(state.get("draft", ""), sources, requires_estimate_label=simulated)
         if not state.get("draft"):
             report = ValidationReport(ok=False, unsupported_numbers=[], causal_phrases=[])
         return {"report": report, "feedback": report.feedback() or None}
@@ -278,6 +286,24 @@ def _scalar_lines(value: Any, prefix: str = "", depth: int = 0) -> list[str]:
     return lines
 
 
+def _simulation_lines(value: dict[str, Any]) -> list[str]:
+    lines = []
+    for sc in value.get("scenarios", []):
+        m = sc["metrics"]["median_cycle_hours"]
+        line = (
+            f"{sc['name']}: median_cycle_hours {m['mean']} "
+            f"(95% CI {m['ci95_low']} – {m['ci95_high']})"
+        )
+        d = sc.get("vs_baseline", {}).get("median_cycle_hours")
+        if d and d.get("diff") is not None:
+            line += f", vs baseline {d['diff']} ({d['pct_change']}%)"
+            line += " significant" if d["significant"] else " not significant"
+        lines.append(line)
+    for p in value.get("parameters", [])[:5]:
+        lines.append(f"{p['parameter']}: swing {p['swing']} ({p['swing_pct_of_baseline']}%)")
+    return lines
+
+
 def fallback_answer(calls: list[ToolCall], language: str) -> str:
     """Deterministic answer from the tool outputs when the LLM text fails validation."""
     th = language == "th"
@@ -292,7 +318,16 @@ def fallback_answer(calls: list[ToolCall], language: str) -> str:
             continue
         r = c.result
         out.append(f"\n🔧 {c.tool}")
-        out += [f"- {line}" for line in _scalar_lines(r.value)[:12]]
+        if c.tool in SIMULATION_TOOLS:
+            out.append(
+                "⚠️ ผลจำลองเป็นค่าประมาณจากแบบจำลอง ไม่ใช่ผลจริง"
+                if th
+                else "⚠️ Simulation results are estimates from a model, not measured outcomes"
+            )
+            out += [f"- {line}" for line in _simulation_lines(r.value)]
+            out += [f"- {a}" for a in r.assumptions[:4]]
+        else:
+            out += [f"- {line}" for line in _scalar_lines(r.value)[:12]]
         period = f"{r.period[0]:%Y-%m-%d} – {r.period[1]:%Y-%m-%d}" if r.period else "-"
         out.append(f"📊 n_cases = {r.n_cases} · {period} · {r.method}")
         if r.evidence_case_ids:

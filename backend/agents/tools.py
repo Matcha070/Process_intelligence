@@ -33,6 +33,14 @@ from core.config import DomainConfig
 from core.conformance import check_conformance
 from core.process_discovery.variants import analyze_variants
 from core.root_cause import analyze_candidate_factors, compare_case_groups
+from core.simulation import (
+    Scenario,
+    ScenarioChange,
+    SimulationModel,
+    build_simulation_model,
+    compare_scenarios,
+    sensitivity_analysis,
+)
 
 
 @dataclass(frozen=True)
@@ -112,6 +120,30 @@ class FactorParams(_Params):
         description="KPI id that defines a problem case (e.g. a SLA or a rate KPI)"
     )
     attributes: list[str] | None = Field(None, description="case attributes; omit for all")
+
+
+class SimulationParams(_Params):
+    changes: list[ScenarioChange] = Field(
+        min_length=1,
+        max_length=6,
+        description="what-if changes applied together. type capacity: activity + "
+        "capacity_delta (+ segment {partition attribute: value} for one pool); "
+        "service_time / waiting_time: factor (0.5 = halve) + optional activity and segment; "
+        "arrival_rate: factor only",
+    )
+    name: str = Field("scenario", max_length=100, description="short scenario name")
+
+
+class CompareScenariosParams(_Params):
+    scenarios: list[Scenario] = Field(
+        min_length=2,
+        max_length=4,
+        description="2-4 alternatives, each {name, changes}; all are compared with the baseline",
+    )
+
+
+class SensitivityParams(_Params):
+    delta_pct: Literal[10, 20, 30] = Field(20, description="+/- change of each parameter, %")
 
 
 @dataclass(frozen=True)
@@ -277,6 +309,50 @@ def _factors(ctx: ToolContext, p: FactorParams, events: pd.DataFrame) -> Analysi
     return result
 
 
+def _sim_model(ctx: ToolContext, events: pd.DataFrame) -> SimulationModel:
+    sim = ctx.config.simulation
+    parts = {p.activity: p.partition_by for p in sim.resource_pools} if sim else {}
+    return build_simulation_model(events, ctx.case_attributes, parts)
+
+
+def _sim_settings(ctx: ToolContext) -> dict[str, Any]:
+    sim = ctx.config.simulation
+    if not sim:
+        return {}
+    return {"replications": sim.replications, "tolerance_pct": sim.baseline_tolerance_pct}
+
+
+def _simulate(ctx: ToolContext, scenarios: list[Scenario], events: pd.DataFrame) -> AnalysisResult:
+    try:
+        return compare_scenarios(
+            _sim_model(ctx, events), scenarios, kpis=ctx.config.kpis, **_sim_settings(ctx)
+        )
+    except ValueError as exc:
+        raise ToolError(str(exc)) from exc
+
+
+def _run_simulation(ctx: ToolContext, p: SimulationParams, events: pd.DataFrame) -> AnalysisResult:
+    return _simulate(ctx, [Scenario(name=p.name, changes=p.changes)], events)
+
+
+def _compare_scenarios(
+    ctx: ToolContext, p: CompareScenariosParams, events: pd.DataFrame
+) -> AnalysisResult:
+    return _simulate(ctx, p.scenarios, events)
+
+
+def _sensitivity(ctx: ToolContext, p: SensitivityParams, events: pd.DataFrame) -> AnalysisResult:
+    settings = _sim_settings(ctx)
+    try:
+        return sensitivity_analysis(
+            _sim_model(ctx, events),
+            delta=p.delta_pct / 100,
+            replications=settings.get("replications", 30),
+        )
+    except ValueError as exc:
+        raise ToolError(str(exc)) from exc
+
+
 def case_period(events: pd.DataFrame) -> tuple[datetime, datetime] | None:
     if events.empty:
         return None
@@ -338,8 +414,31 @@ TOOLS: dict[str, Tool] = {
             FactorParams,
             _factors,
         ),
+        Tool(
+            "run_simulation",
+            "What-if: simulate the process with changes (resource capacity, service time, "
+            "waiting time, arrival rate) and compare with the baseline. Results are estimates "
+            "with 95% confidence intervals and assumptions.",
+            SimulationParams,
+            _run_simulation,
+        ),
+        Tool(
+            "compare_scenarios",
+            "What-if: simulate 2-4 alternative scenarios and compare each with the baseline.",
+            CompareScenariosParams,
+            _compare_scenarios,
+        ),
+        Tool(
+            "simulation_sensitivity",
+            "Which parameters (arrival rate, service times, waits before activities) move the "
+            "simulated median cycle time the most when changed by +/- a percentage.",
+            SensitivityParams,
+            _sensitivity,
+        ),
     )
 }
+
+SIMULATION_TOOLS = {"run_simulation", "compare_scenarios", "simulation_sensitivity"}
 
 
 @dataclass
@@ -432,4 +531,23 @@ def process_context(ctx: ToolContext) -> dict[str, Any]:
         "case_attributes": [str(c) for c in ctx.case_attributes.columns],
         "activities": sorted(map(str, ctx.events[el.ACTIVITY].dropna().unique())),
         "glossary": dict(cfg.glossary or {}),
+        "simulation_resource_pools": _pool_context(ctx),
     }
+
+
+def _pool_context(ctx: ToolContext) -> list[dict[str, Any]]:
+    """Activities whose capacity can be changed in a what-if (names only, no figures)."""
+    if ctx.events.empty:
+        return []
+    try:
+        model = _sim_model(ctx, ctx.events)
+    except ValueError:
+        return []
+    return [
+        {
+            "activity": activity,
+            "partition_by": part,
+            "partitions": sorted(k[1] for k in model.pools_of(activity)) if part else [],
+        }
+        for activity, part in sorted(model.pool_partition_by.items())
+    ]

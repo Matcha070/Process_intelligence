@@ -31,8 +31,12 @@
   expect: {status: success, tools: [analyze_candidate_factors], no_causal_wording: true}
 - id: A5
   question: ถ้าเพิ่มสถานีแพ็ก 2 จุดจะเป็นยังไง
-  mock_plan: {intent: not_supported_yet, tool_calls: []}
-  expect: {status: refused, note: run_simulation is Phase 5}
+  mock_plan:
+    intent: analysis
+    tool_calls:
+      - {tool: run_simulation, args: {name: แพ็ก +2, changes: [{type: capacity,
+          activity: Packing, capacity_delta: 2}]}}
+  expect: {status: success, tools: [run_simulation], estimate_label: true}
 - id: A6
   question: สรุปปัญหาสำคัญเดือนนี้
   mock_plan:
@@ -41,7 +45,7 @@
       - {tool: get_process_summary, args: {}}
       - {tool: identify_bottlenecks, args: {}}
   expect: {status: success, tools_any: [get_process_summary, identify_bottlenecks],
-           note: generate_report is Phase 5; the summary tools answer for now}
+           note: generate_report is not built yet; the summary tools answer for now}
 - id: A7
   question: On-time rate ของปี 2019
   mock_plan:

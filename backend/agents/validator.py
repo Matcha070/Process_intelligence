@@ -43,6 +43,7 @@ class ValidationReport:
     unsupported_numbers: list[str] = field(default_factory=list)
     causal_phrases: list[str] = field(default_factory=list)
     checked_numbers: int = 0
+    missing_estimate_label: bool = False
 
     def feedback(self) -> str:
         parts = []
@@ -57,6 +58,11 @@ class ValidationReport:
                 "Do not state cause ("
                 + ", ".join(self.causal_phrases)
                 + "). Say the factor is related to / may contribute to the problem."
+            )
+        if self.missing_estimate_label:
+            parts.append(
+                "The answer uses simulation results: say they are estimates "
+                "(ค่าประมาณ / estimate) and give their assumptions."
             )
         return " ".join(parts)
 
@@ -112,17 +118,27 @@ def numbers_in(answer: str) -> list[str]:
     return [m.group() for m in _NUMBER.finditer(text)]
 
 
+ESTIMATE_WORDS = ("ค่าประมาณ", "ประมาณการ", "estimate")
+
+
 def validate_answer(
-    answer: str, sources: Iterable[Any], *, check_causal: bool = True
+    answer: str,
+    sources: Iterable[Any],
+    *,
+    check_causal: bool = True,
+    requires_estimate_label: bool = False,
 ) -> ValidationReport:
+    """``requires_estimate_label``: the answer uses simulation results (rule R6)."""
     allowed = allowed_numbers(sources)
     written = numbers_in(answer)
     bad = [n for n in written if not _matches(n, allowed)]
     lower = answer.lower()
     causal = [p.strip() for p in CAUSAL_PHRASES if check_causal and p in lower]
+    missing = requires_estimate_label and not any(w in lower for w in ESTIMATE_WORDS)
     return ValidationReport(
-        ok=not bad and not causal,
+        ok=not bad and not causal and not missing,
         unsupported_numbers=list(dict.fromkeys(bad)),
         causal_phrases=causal,
         checked_numbers=len(written),
+        missing_estimate_label=missing,
     )

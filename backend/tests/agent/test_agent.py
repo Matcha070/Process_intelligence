@@ -19,7 +19,7 @@ import yaml
 
 from agents.graph import ask
 from agents.llm import LLMError, LLMSettings, TyphoonClient, parse_json_object
-from agents.tools import ToolContext, run_tool
+from agents.tools import ToolContext, process_context, run_tool
 from agents.validator import validate_answer
 from tests.core.sample_log import load_sample
 
@@ -46,6 +46,12 @@ def faithful_explainer(messages: list[dict[str, str]]) -> str:
         if res["period"]:
             lines.append(f"ช่วง {res['period'][0][:10]} ถึง {res['period'][1][:10]}")
     lines.append("⚠️ ข้อจำกัด: ปัจจัยเหล่านี้เกี่ยวข้องกับปัญหา ไม่ได้พิสูจน์ว่าเป็นต้นตอ")
+    if any(
+        r["result"]["value"].get("is_estimate")
+        for r in results
+        if isinstance(r["result"]["value"], dict)
+    ):
+        lines.append("ผลจำลองเป็นค่าประมาณ")
     return "\n".join(lines)
 
 
@@ -75,6 +81,8 @@ def test_agent_test_set_with_mock_llm(ctx: ToolContext, case: dict) -> None:
     assert set(expect.get("tools", [])) <= called
     if "tools_any" in expect:
         assert called & set(expect["tools_any"])
+    if expect.get("estimate_label"):
+        assert "ค่าประมาณ" in out.answer
     if expect.get("no_causal_wording"):
         assert validate_answer(out.answer, []).causal_phrases == []
     if out.status == "success":
@@ -150,6 +158,42 @@ def test_validator_blocks_causal_wording(ctx: ToolContext) -> None:
 def test_unknown_kpi_is_reported_not_guessed(ctx: ToolContext) -> None:
     call = run_tool(ctx, "calculate_kpi", {"kpi_id": "profit"})
     assert call.result is None and "known KPIs" in call.error
+
+
+def test_simulation_tools(ctx: ToolContext) -> None:
+    seg = {"warehouse_id": "WH-B"}
+    call = run_tool(
+        ctx,
+        "run_simulation",
+        {"changes": [{"type": "waiting_time", "activity": "Packing", "segment": seg,
+                      "factor": 0.5}]},
+    )  # fmt: skip
+    v = call.result.value
+    assert v["is_estimate"] and v["baseline_validation"]["within_tolerance"]
+    assert v["scenarios"][1]["vs_baseline"]["kpi:packing_wait"]["diff"] < 0
+    assert any("ESTIMATES" in a for a in call.result.assumptions)
+    bad = run_tool(ctx, "run_simulation", {"changes": [{"type": "capacity",
+                   "activity": "Delivered", "capacity_delta": 1}]})  # fmt: skip
+    assert bad.result is None and "no resource pool" in bad.error
+    sneaky = run_tool(ctx, "run_simulation", {"changes": [{"type": "arrival_rate", "factor": 2,
+                      "organization_id": "x"}]})  # fmt: skip
+    assert sneaky.result is None and "invalid arguments" in sneaky.error
+    pools = {p["activity"]: p for p in process_context(ctx)["simulation_resource_pools"]}
+    assert pools["Packing"]["partitions"] == ["WH-A", "WH-B", "WH-C"]
+
+
+def test_simulation_answer_must_say_estimate(ctx: ToolContext) -> None:
+    plan = {
+        "intent": "analysis",
+        "language": "th",
+        "tool_calls": [{"tool": "run_simulation",
+                        "args": {"changes": [{"type": "arrival_rate", "factor": 2}]}}],
+    }  # fmt: skip
+    q = "ถ้าออเดอร์เพิ่มเป็นสองเท่า"
+    out = ask(ScriptedLLM({q: plan}, lambda m: "📌 คำตอบ: เร็วขึ้น"), ctx, q)
+    assert out.status == "success"
+    assert "answer validator: used the tool summary" in out.notes
+    assert "ค่าประมาณ" in out.answer and "95% CI" in out.answer
 
 
 def test_llm_down_gives_error_status(ctx: ToolContext) -> None:
